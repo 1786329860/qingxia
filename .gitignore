@@ -13,3 +13,4 @@ public/ffmpeg/
 public/vendor/pdfjs/
 public/licenses/
 public/tool-downloads/*.zip
+private-downloads/

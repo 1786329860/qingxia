@@ -15,6 +15,7 @@ import {
 } from 'lucide-react';
 import { memberAuth, useMember } from '../components/MemberSession';
 import { GAODAOXIANG_DOWNLOAD } from '../lib/gaodaoxiang';
+import { CLIPBRIDGE_DOWNLOAD } from '../lib/downloads';
 
 type Mode = 'login' | 'signup' | 'confirm' | 'forgot' | 'recover' | 'reset';
 type RecoveryClient = ReturnType<typeof import('../lib/supabase-auth').recoveryClient>;
@@ -61,7 +62,7 @@ export default function Account() {
   const navigate = useNavigate();
   const passcardRef = useRef<HTMLDivElement>(null);
   const next = search.get('next') || '/';
-  const destination = /^(?:\/(?:wall|reminders|gaodaoxiang)|\/tool\/[a-z-]+)$/.test(next)
+  const destination = /^(?:\/(?:wall|reminders|gaodaoxiang|downloads)|\/tool\/[a-z-]+)$/.test(next)
     ? next
     : '/';
   const [mode, setMode] = useState<Mode>('login');
@@ -191,6 +192,7 @@ export default function Account() {
       if (error) setError('退出失败，请重试。');
       else {
         void fetch(GAODAOXIANG_DOWNLOAD, { method: 'DELETE', keepalive: true }).catch(() => {});
+        void fetch(CLIPBRIDGE_DOWNLOAD, { method: 'DELETE', keepalive: true }).catch(() => {});
         go('login');
       }
     } catch {

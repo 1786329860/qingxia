@@ -110,11 +110,23 @@
   color: var(--muted);
 }
 
-.download-entry-main > .button {
+.download-entry-main > .button,
+.download-entry-action > .button {
   min-width: 132px;
   min-height: 44px;
   justify-content: center;
   white-space: nowrap;
+}
+
+.download-entry-action {
+  width: 152px;
+}
+
+.download-entry-action p,
+.download-entry-action > span {
+  margin: 8px 0 0;
+  color: var(--muted);
+  font-size: 13px;
 }
 
 .download-entry-details {
@@ -189,11 +201,18 @@
   }
 
   .download-entry-main > .button,
+  .download-entry-action,
   .download-entry-details {
     grid-column: 1 / -1;
   }
 
-  .download-entry-main > .button {
+  .download-entry-main > .button,
+  .download-entry-action {
     margin-top: 16px;
+  }
+
+  .download-entry-action,
+  .download-entry-action > .button {
+    width: 100%;
   }
 }

@@ -1,9 +1,8 @@
 import { expect, test } from '@playwright/test';
 import { GAODAOXIANG_FILENAME } from '../../src/lib/gaodaoxiang';
 import {
-  CLIPBRIDGE_BYTES,
   CLIPBRIDGE_DOWNLOAD,
-  CLIPBRIDGE_FILENAME,
+  CLIPBRIDGE_LEGACY_PATH,
   DOWNLOADS_PATH,
 } from '../../src/lib/downloads';
 import { SITE_ORIGIN, PUBLIC_PATHS } from '../../src/lib/seo';
@@ -67,7 +66,7 @@ test('路由切换同步独立标题、规范地址、品牌标记与个人视�
   await expect(page.locator('link[rel="canonical"]')).toHaveCount(1);
 });
 
-test('工具下载目录公开展示双端 ZIP，稿到箱仍需登录后下载', async ({ browser, baseURL }) => {
+test('访客可浏览下载目录，两个安装包均需登录', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
   try {
     const page = await context.newPage();
@@ -80,13 +79,14 @@ test('工具下载目录公开展示双端 ZIP，稿到箱仍需登录后下载'
     await expect(page.getByRole('heading', { name: '工具下载', exact: true })).toBeVisible();
     const clipBridge = page.getByRole('article', { name: '同网剪贴板' });
     await expect(clipBridge.getByText(/两台设备必须在同一个局域网内/)).toBeVisible();
-    const download = clipBridge.getByRole('link', { name: '下载双端 ZIP' });
-    await expect(download).toHaveAttribute('href', CLIPBRIDGE_DOWNLOAD);
-    await expect(download).toHaveAttribute('download', CLIPBRIDGE_FILENAME);
-    const archive = await page.request.head(CLIPBRIDGE_DOWNLOAD, { maxRedirects: 0 });
-    expect(archive.status()).toBe(200);
-    expect(archive.headers()['content-length']).toBe(String(CLIPBRIDGE_BYTES));
-    expect(archive.headers()['content-type']).toMatch(/application\/(?:zip|octet-stream)/);
+    await expect(clipBridge.getByRole('link', { name: '登录后下载' })).toHaveAttribute(
+      'href',
+      '/account?next=%2Fdownloads',
+    );
+    await expect(clipBridge.getByRole('button', { name: '下载双端 ZIP' })).toHaveCount(0);
+    await expect(clipBridge.locator(`a[href="${CLIPBRIDGE_DOWNLOAD}"]`)).toHaveCount(0);
+    const legacy = await page.request.head(CLIPBRIDGE_LEGACY_PATH, { maxRedirects: 0 });
+    expect(legacy.headers()['content-type'] ?? '').not.toMatch(/application\/(?:zip|octet-stream)/);
     await clipBridge.getByText('安装与使用', { exact: true }).click();
     await expect(clipBridge.getByText(/手机安装 ClipBridge-Android.apk/)).toBeVisible();
     await page.getByRole('link', { name: '查看下载 · 稿到箱' }).click();

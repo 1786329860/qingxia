@@ -1,4 +1,4 @@
-import { ArrowUpRight, ChevronRight, Download, FileText, Wifi } from 'lucide-react';
+import { ArrowUpRight, ChevronRight, FileText, Wifi } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import {
   CLIPBRIDGE_BYTES,
@@ -6,8 +6,10 @@ import {
   CLIPBRIDGE_FILENAME,
   CLIPBRIDGE_SHA256,
   CLIPBRIDGE_VERSION,
+  DOWNLOADS_PATH,
 } from '../lib/downloads';
 import { GAODAOXIANG_PATH, GAODAOXIANG_VERSION } from '../lib/gaodaoxiang';
+import MemberDownload from '../components/MemberDownload';
 
 const downloads = [
   {
@@ -73,14 +75,13 @@ export default function Downloads() {
                   )}
                 </div>
                 {tool.action.filename ? (
-                  <a
-                    className="button button-primary"
-                    href={tool.action.url}
-                    download={tool.action.filename}
-                  >
-                    <Download size={17} aria-hidden="true" />
-                    {tool.action.label}
-                  </a>
+                  <MemberDownload
+                    className="download-entry-action"
+                    endpoint={tool.action.url}
+                    filename={tool.action.filename}
+                    returnPath={DOWNLOADS_PATH}
+                    label={tool.action.label}
+                  />
                 ) : (
                   <Link
                     className="button button-secondary"

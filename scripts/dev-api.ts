@@ -7,6 +7,8 @@ import community from '../api/community';
 import reminders from '../api/reminders';
 import suno from '../api/suno';
 import gaodaoxiang from '../api/gaodaoxiang';
+import clipbridge from '../api/clipbridge';
+import { CLIPBRIDGE_DOWNLOAD, CLIPBRIDGE_LEGACY_PATH, DOWNLOADS_PATH } from '../src/lib/downloads';
 const handlers: Record<string, (req: VercelRequest, res: VercelResponse) => Promise<unknown>> = {
   '/api/events': events,
   '/api/admin': admin,
@@ -15,6 +17,7 @@ const handlers: Record<string, (req: VercelRequest, res: VercelResponse) => Prom
   '/api/reminders': reminders,
   '/api/suno': suno,
   '/api/gaodaoxiang': gaodaoxiang,
+  [CLIPBRIDGE_DOWNLOAD]: clipbridge,
 };
 export function localApi(): Plugin {
   return {
@@ -22,6 +25,10 @@ export function localApi(): Plugin {
     configureServer(server) {
       server.middlewares.use(async (req, res, next) => {
         const url = new URL(req.url || '/', `http://${req.headers.host}`);
+        if (url.pathname === CLIPBRIDGE_LEGACY_PATH) {
+          res.writeHead(307, { Location: DOWNLOADS_PATH, 'Cache-Control': 'no-store' });
+          return res.end();
+        }
         const handler = handlers[url.pathname];
         if (!handler) return next();
         let raw = '';

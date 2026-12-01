@@ -1,7 +1,6 @@
-import { ArrowLeft, Download } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { useState } from 'react';
-import { useMember } from '../components/MemberSession';
+import MemberDownload from '../components/MemberDownload';
 import { DOWNLOADS_PATH } from '../lib/downloads';
 import {
   GAODAOXIANG_DOWNLOAD,
@@ -12,39 +11,6 @@ import {
 } from '../lib/gaodaoxiang';
 
 export default function GaodaoXiang() {
-  const { session, ready } = useMember();
-  const [status, setStatus] = useState('');
-  const [busy, setBusy] = useState(false);
-
-  async function download() {
-    if (!session || busy) return;
-    setBusy(true);
-    setStatus('正在准备下载…');
-    try {
-      const response = await fetch(GAODAOXIANG_DOWNLOAD, {
-        method: 'POST',
-        headers: { Authorization: 'Bearer ' + session.access_token },
-      });
-      if (response.status === 401) {
-        setStatus('登录已过期，请重新登录后下载。');
-        return;
-      }
-      if (response.status !== 204) throw new Error('Download authorization failed');
-
-      const link = document.createElement('a');
-      link.href = GAODAOXIANG_DOWNLOAD;
-      link.download = GAODAOXIANG_FILENAME;
-      document.body.append(link);
-      link.click();
-      link.remove();
-      setStatus('已发起下载，请在浏览器的下载列表查看进度。');
-    } catch {
-      setStatus('暂时无法开始下载，请稍后重试。');
-    } finally {
-      setBusy(false);
-    }
-  }
-
   return (
     <article className="prose-page">
       <div className="page-kicker">公众号创作工具</div>
@@ -52,22 +18,12 @@ export default function GaodaoXiang() {
       <p className="page-lead">把 AI 写好的文章，按时送进指定公众号的微信草稿箱。</p>
       <p>稿到箱为公众号创作者保留稿件的基本排版、封面和配图，省去反复复制粘贴、重新排版的麻烦。</p>
       <section aria-label="安装包">
-        {session ? (
-          <button className="button button-primary" disabled={busy} onClick={download}>
-            <Download size={18} aria-hidden="true" />
-            下载 Windows 安装包
-          </button>
-        ) : ready || typeof window === 'undefined' ? (
-          <Link
-            className="button button-primary"
-            to={'/account?next=' + encodeURIComponent(GAODAOXIANG_PATH)}
-          >
-            登录后下载
-          </Link>
-        ) : (
-          <p role="status">正在检查登录状态…</p>
-        )}
-        {session && status && <p role="status">{status}</p>}
+        <MemberDownload
+          endpoint={GAODAOXIANG_DOWNLOAD}
+          filename={GAODAOXIANG_FILENAME}
+          returnPath={GAODAOXIANG_PATH}
+          label="下载 Windows 安装包"
+        />
         <p>版本 {GAODAOXIANG_VERSION} · Windows 10 或更新版本（x64） · 32.6 MB</p>
         <p>此版本未做数字签名。Windows 可能显示未知发布者提示。</p>
         <details>

@@ -1,6 +1,12 @@
 import { ArrowUpRight, ChevronRight, Download, FileText, Wifi } from 'lucide-react';
 import { Link } from 'react-router-dom';
-import { CLIPBRIDGE_DOWNLOAD, CLIPBRIDGE_SHA256, CLIPBRIDGE_VERSION } from '../lib/downloads';
+import {
+  CLIPBRIDGE_BYTES,
+  CLIPBRIDGE_DOWNLOAD,
+  CLIPBRIDGE_FILENAME,
+  CLIPBRIDGE_SHA256,
+  CLIPBRIDGE_VERSION,
+} from '../lib/downloads';
 import { GAODAOXIANG_PATH, GAODAOXIANG_VERSION } from '../lib/gaodaoxiang';
 
 const downloads = [
@@ -11,9 +17,9 @@ const downloads = [
     description: '在 Windows 电脑和安卓手机之间互传复制的文字。',
     platforms: ['Windows x64', 'Android 10 及以上'],
     version: CLIPBRIDGE_VERSION,
-    size: '64.4 MB',
+    size: `${(CLIPBRIDGE_BYTES / 1_000_000).toFixed(1)} MB`,
     requirement: '两台设备必须在同一个局域网内，例如连接同一个 Wi-Fi。',
-    action: { label: '下载双端 ZIP', url: CLIPBRIDGE_DOWNLOAD, external: true },
+    action: { label: '下载双端 ZIP', url: CLIPBRIDGE_DOWNLOAD, filename: CLIPBRIDGE_FILENAME },
     instructions: [
       '解压后，电脑运行 ClipBridge.exe，手机安装 ClipBridge-Android.apk。',
       '在手机打开「剪贴板互通」，扫描电脑配对码。',
@@ -28,7 +34,7 @@ const downloads = [
     platforms: ['Windows 10 及以上（x64）'],
     version: GAODAOXIANG_VERSION,
     size: '32.6 MB',
-    action: { label: '查看下载', url: GAODAOXIANG_PATH, external: false },
+    action: { label: '查看下载', url: GAODAOXIANG_PATH },
   },
 ];
 
@@ -66,8 +72,12 @@ export default function Downloads() {
                     </p>
                   )}
                 </div>
-                {tool.action.external ? (
-                  <a className="button button-primary" href={tool.action.url}>
+                {tool.action.filename ? (
+                  <a
+                    className="button button-primary"
+                    href={tool.action.url}
+                    download={tool.action.filename}
+                  >
                     <Download size={17} aria-hidden="true" />
                     {tool.action.label}
                   </a>

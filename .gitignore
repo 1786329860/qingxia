@@ -12,3 +12,4 @@ test-results/
 public/ffmpeg/
 public/vendor/pdfjs/
 public/licenses/
+public/tool-downloads/*.zip

@@ -1,6 +1,11 @@
 import { expect, test } from '@playwright/test';
 import { GAODAOXIANG_FILENAME } from '../../src/lib/gaodaoxiang';
-import { CLIPBRIDGE_DOWNLOAD, DOWNLOADS_PATH } from '../../src/lib/downloads';
+import {
+  CLIPBRIDGE_BYTES,
+  CLIPBRIDGE_DOWNLOAD,
+  CLIPBRIDGE_FILENAME,
+  DOWNLOADS_PATH,
+} from '../../src/lib/downloads';
 import { SITE_ORIGIN, PUBLIC_PATHS } from '../../src/lib/seo';
 import { tools } from '../../src/lib/registry';
 
@@ -75,10 +80,13 @@ test('工具下载目录公开展示双端 ZIP，稿到箱仍需登录后下载'
     await expect(page.getByRole('heading', { name: '工具下载', exact: true })).toBeVisible();
     const clipBridge = page.getByRole('article', { name: '同网剪贴板' });
     await expect(clipBridge.getByText(/两台设备必须在同一个局域网内/)).toBeVisible();
-    await expect(clipBridge.getByRole('link', { name: '下载双端 ZIP' })).toHaveAttribute(
-      'href',
-      CLIPBRIDGE_DOWNLOAD,
-    );
+    const download = clipBridge.getByRole('link', { name: '下载双端 ZIP' });
+    await expect(download).toHaveAttribute('href', CLIPBRIDGE_DOWNLOAD);
+    await expect(download).toHaveAttribute('download', CLIPBRIDGE_FILENAME);
+    const archive = await page.request.head(CLIPBRIDGE_DOWNLOAD, { maxRedirects: 0 });
+    expect(archive.status()).toBe(200);
+    expect(archive.headers()['content-length']).toBe(String(CLIPBRIDGE_BYTES));
+    expect(archive.headers()['content-type']).toMatch(/application\/(?:zip|octet-stream)/);
     await clipBridge.getByText('安装与使用', { exact: true }).click();
     await expect(clipBridge.getByText(/手机安装 ClipBridge-Android.apk/)).toBeVisible();
     await page.getByRole('link', { name: '查看下载 · 稿到箱' }).click();

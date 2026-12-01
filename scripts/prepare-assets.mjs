@@ -1,5 +1,6 @@
 import { cp, mkdir, access, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { prepareDownloads } from './prepare-downloads.mjs';
 const root = process.cwd();
 const copy = async (from, to) => {
   await access(join(root, from));
@@ -42,3 +43,4 @@ licenses.push({
 });
 await writeFile(join(root, 'public/licenses/index.json'), JSON.stringify(licenses, null, 2));
 console.log('已准备同站 FFmpeg 与 PDF 字体资源。');
+await prepareDownloads();

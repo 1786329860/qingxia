@@ -14,11 +14,13 @@ import SiteShell from './components/SiteShell';
 import Home from './components/Home';
 import { MemberGate, MemberSession, useMember } from './components/MemberSession';
 import './pages/community.css';
+import './pages/downloads.css';
 import { getTool, categories, tools } from './lib/registry';
 import { useFavorites, rememberTool } from './lib/preferences';
 import { trackPageView } from './lib/analytics';
 import { getPageSeo, updateDocumentSeo } from './lib/seo';
 import { GAODAOXIANG_PATH } from './lib/gaodaoxiang';
+import { DOWNLOADS_PATH } from './lib/downloads';
 
 const Admin = lazy(() => import('./pages/Admin'));
 const Privacy = lazy(() => import('./pages/Privacy'));
@@ -26,6 +28,7 @@ const About = lazy(() => import('./pages/About'));
 const Account = lazy(() => import('./pages/Account'));
 const Reminders = lazy(() => import('./pages/Reminders'));
 const GaodaoXiang = lazy(() => import('./pages/GaodaoXiang'));
+const Downloads = lazy(() => import('./pages/Downloads'));
 const Wall = lazy(() => import('./pages/Community').then((m) => ({ default: m.Wall })));
 const Gallery = lazy(() => import('./pages/Community').then((m) => ({ default: m.Gallery })));
 
@@ -231,6 +234,7 @@ export default function App() {
               <Route path="/account" element={<Account />} />
               <Route path="/reminders" element={<Reminders />} />
               <Route path={GAODAOXIANG_PATH} element={<GaodaoXiang />} />
+              <Route path={DOWNLOADS_PATH} element={<Downloads />} />
               <Route path="/wall" element={<Wall />} />
               <Route path="/gifs" element={<Gallery />} />
               <Route path="/admin" element={<Admin />} />

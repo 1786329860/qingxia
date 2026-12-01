@@ -2,6 +2,7 @@ import { ArrowLeft, Download } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { useState } from 'react';
 import { useMember } from '../components/MemberSession';
+import { DOWNLOADS_PATH } from '../lib/downloads';
 import {
   GAODAOXIANG_DOWNLOAD,
   GAODAOXIANG_FILENAME,
@@ -86,9 +87,9 @@ export default function GaodaoXiang() {
           <li>稿件送达后，在手机的「公众号助手」预览并确认，再手动发表。</li>
         </ol>
       </section>
-      <Link className="button button-secondary" to="/">
+      <Link className="button button-secondary" to={DOWNLOADS_PATH}>
         <ArrowLeft size={16} aria-hidden="true" />
-        返回轻匣
+        返回工具下载
       </Link>
     </article>
   );

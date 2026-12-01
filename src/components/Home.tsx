@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { categories, tools, type ToolMeta } from '../lib/registry';
 import { useFavorites, useRecentTools } from '../lib/preferences';
-import { GAODAOXIANG_PATH } from '../lib/gaodaoxiang';
+import { DOWNLOADS_PATH } from '../lib/downloads';
 
 const BreathingBox = lazy(() => import('./BreathingBox'));
 
@@ -328,8 +328,8 @@ export default function Home() {
               <Link to="/reminders" className="washi-link">
                 纪念日提醒 <ArrowUpRight size={13} />
               </Link>
-              <Link to={GAODAOXIANG_PATH} className="washi-link">
-                稿到箱下载 <ArrowUpRight size={13} />
+              <Link to={DOWNLOADS_PATH} className="washi-link">
+                工具下载 <ArrowUpRight size={13} />
               </Link>
             </div>
             <span className="washi-serial" aria-hidden="true">

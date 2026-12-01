@@ -27,12 +27,14 @@ import { categories, getTool, tools } from '../lib/registry';
 import { useFavorites } from '../lib/preferences';
 import { useMember } from './MemberSession';
 import { GAODAOXIANG_PATH } from '../lib/gaodaoxiang';
+import { DOWNLOADS_PATH } from '../lib/downloads';
 
 const communityPages: Record<string, string> = {
   '/wall': '留言墙',
   '/gifs': 'GIF 表情包',
   '/account': '我的账号',
   '/reminders': '纪念日提醒',
+  [DOWNLOADS_PATH]: '工具下载',
   [GAODAOXIANG_PATH]: '稿到箱',
 };
 
@@ -385,9 +387,12 @@ export default function SiteShell({ children }: { children: ReactNode }) {
             <CalendarClock size={18} />
             <span>纪念日提醒</span>
           </NavLink>
-          <NavLink className="nav-item" to={GAODAOXIANG_PATH}>
+          <NavLink
+            className={location.pathname === GAODAOXIANG_PATH ? 'nav-item active' : 'nav-item'}
+            to={DOWNLOADS_PATH}
+          >
             <MonitorDown size={18} />
-            <span>稿到箱下载</span>
+            <span>工具下载</span>
           </NavLink>
           <div className="nav-section-label">工具分类</div>
           {categories.map((category) => {

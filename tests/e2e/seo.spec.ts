@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { GAODAOXIANG_FILENAME } from '../../src/lib/gaodaoxiang';
+import { CLIPBRIDGE_DOWNLOAD, DOWNLOADS_PATH } from '../../src/lib/downloads';
 import { SITE_ORIGIN, PUBLIC_PATHS } from '../../src/lib/seo';
 import { tools } from '../../src/lib/registry';
 
@@ -61,15 +62,26 @@ test('路由切换同步独立标题、规范地址、品牌标记与个人视�
   await expect(page.locator('link[rel="canonical"]')).toHaveCount(1);
 });
 
-test('访客可浏览稿到箱介绍，安装包地址不会公开', async ({ browser, baseURL }) => {
+test('工具下载目录公开展示双端 ZIP，稿到箱仍需登录后下载', async ({ browser, baseURL }) => {
   const context = await browser.newContext({ baseURL, javaScriptEnabled: false });
   try {
     const page = await context.newPage();
     await page.goto('/');
     await page
-      .getByRole('link', { name: '稿到箱下载', exact: true })
+      .getByRole('link', { name: '工具下载', exact: true })
       .filter({ visible: true })
       .click();
+    await expect(page).toHaveURL(DOWNLOADS_PATH);
+    await expect(page.getByRole('heading', { name: '工具下载', exact: true })).toBeVisible();
+    const clipBridge = page.getByRole('article', { name: '同网剪贴板' });
+    await expect(clipBridge.getByText(/两台设备必须在同一个局域网内/)).toBeVisible();
+    await expect(clipBridge.getByRole('link', { name: '下载双端 ZIP' })).toHaveAttribute(
+      'href',
+      CLIPBRIDGE_DOWNLOAD,
+    );
+    await clipBridge.getByText('安装与使用', { exact: true }).click();
+    await expect(clipBridge.getByText(/手机安装 ClipBridge-Android.apk/)).toBeVisible();
+    await page.getByRole('link', { name: '查看下载 · 稿到箱' }).click();
     await expect(page.getByRole('heading', { name: '稿到箱', exact: true })).toBeVisible();
     await expect(page.getByRole('link', { name: '登录后下载' })).toHaveAttribute(
       'href',

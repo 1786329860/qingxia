@@ -1,106 +1,81 @@
 .tool-panel {
-  --task-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --task-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --task-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 .tool-panel .dropzone {
-  min-height: 244px;
-  border: 1px dashed color-mix(in srgb, var(--accent) 38%, var(--line-strong));
-  border-radius: 20px;
-  background:
-    radial-gradient(circle at 50% 0%, var(--accent-dim), transparent 68%),
-    color-mix(in srgb, var(--bg) 82%, var(--surface));
+  min-height: 236px;
+  border: 3px dashed var(--line-strong);
+  border-radius: 18px;
+  background: var(--hero-wash, #faf7f2);
   isolation: isolate;
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--text) 6%, transparent),
-    0 12px 32px -12px rgba(0, 0, 0, 0.22);
+  box-shadow: var(--chunky-sm, 3px 3px 0 #18181b);
   transition:
-    border-color 280ms var(--task-ease),
-    background-color 280ms var(--task-ease),
-    transform 280ms var(--task-ease),
-    box-shadow 280ms var(--task-ease);
+    border-color 180ms var(--task-ease),
+    transform 180ms var(--task-spring),
+    box-shadow 180ms var(--task-ease);
 }
 .tool-panel .dropzone::before {
   content: '';
   position: absolute;
-  inset: 9px;
-  border: 1px solid var(--line);
-  border-radius: 14px;
+  inset: 8px;
+  border: 1.5px solid rgba(24, 24, 27, 0.12);
+  border-radius: 12px;
   pointer-events: none;
-  transition:
-    border-color 280ms var(--task-ease),
-    inset 280ms var(--task-ease);
 }
 .tool-panel .dropzone:focus-within {
-  outline: 2px solid var(--accent);
-  outline-offset: 5px;
+  outline: 3px solid var(--accent);
+  outline-offset: 4px;
 }
 .tool-panel .dropzone:hover,
 .tool-panel .dropzone.is-dragging {
-  border-color: var(--accent);
-  background:
-    radial-gradient(
-      circle at 50% 20%,
-      color-mix(in srgb, var(--accent) 14%, transparent),
-      transparent 72%
-    ),
-    var(--surface);
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--accent) 25%, transparent),
-    0 20px 44px -16px rgba(0, 0, 0, 0.32);
-}
-.tool-panel .dropzone.is-dragging::before {
-  inset: 14px;
-  border-color: var(--accent-border);
+  border-style: solid;
+  transform: translate(-2px, -2px);
+  box-shadow: var(--chunky-lg, 8px 8px 0 #18181b);
 }
 .tool-panel .dropzone-button {
   position: relative;
   z-index: 1;
-  min-height: 244px;
-  padding: 34px 24px;
-  gap: 13px;
+  min-height: 236px;
+  padding: 30px 22px;
+  gap: 12px;
   border-radius: inherit;
   outline: none;
 }
 .tool-panel .dropzone-button strong {
-  font-size: 16px;
-  font-weight: 600;
+  font-size: 16.5px;
+  font-weight: 900;
   letter-spacing: -0.01em;
-  line-height: 1.65;
+  line-height: 1.6;
 }
 .tool-panel .dropzone-button > span:last-child {
   max-width: 52ch;
   font-size: 13px;
-  line-height: 1.8;
+  font-weight: 600;
+  line-height: 1.75;
   color: var(--muted);
 }
 .tool-panel .dropzone-icon {
-  width: 66px;
-  height: 66px;
+  width: 62px;
+  height: 62px;
   margin-bottom: 6px;
-  border-radius: 20px;
-  border: 1px solid var(--accent-border);
-  background: linear-gradient(145deg, var(--surface-raised), var(--surface));
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--text) 12%, transparent),
-    0 10px 24px -6px rgba(0, 0, 0, 0.28);
-  transition:
-    transform 320ms var(--task-ease),
-    background-color 280ms var(--task-ease),
-    box-shadow 320ms var(--task-ease);
+  border-radius: 16px;
+  border: 2.5px solid #18181b;
+  background: #ffffff;
+  color: #18181b;
+  box-shadow: 4px 4px 0 #18181b;
+  transition: transform 200ms var(--task-spring), background 160ms;
 }
 .tool-panel .dropzone:hover .dropzone-icon {
-  transform: translateY(-4px) scale(1.03);
-  border-color: var(--accent);
+  transform: translateY(-4px) rotate(-6deg);
+  background: #fef08a;
 }
 .tool-panel .dropzone.is-dragging .dropzone-icon {
-  transform: translateY(-6px) scale(1.06);
-  background: var(--accent);
-  color: var(--accent-text);
+  transform: translateY(-6px) scale(1.08) rotate(6deg);
+  background: var(--grad-accent);
+  color: #ffffff;
 }
 .tool-panel .dropzone[data-upload-state='disabled'] {
   border-style: solid;
-}
-.tool-panel .dropzone[data-upload-state='disabled']::before {
-  border-color: transparent;
 }
 .tool-panel .task-button-feedback {
   display: inline-flex;
@@ -110,132 +85,93 @@
 }
 .tool-panel .task-button-feedback > [role='alert'] {
   font-size: 13px;
+  font-weight: 700;
   color: var(--danger);
-}
-.tool-panel .task-feedback-button {
-  transition:
-    color 240ms var(--task-ease),
-    border-color 240ms var(--task-ease),
-    background-color 240ms var(--task-ease),
-    transform 240ms var(--task-ease);
 }
 .tool-panel .task-feedback-button > svg + svg {
   display: none;
 }
 .tool-panel .task-feedback-button.is-confirmed.button-secondary {
-  color: var(--accent);
-  background: var(--accent-dim);
-  border-color: var(--accent-border);
+  color: #18181b;
+  background: #b8f5d4;
+  border-color: #18181b;
 }
 .tool-panel .button[aria-busy='true'] {
   cursor: progress;
-  opacity: 0.82;
+  opacity: 0.85;
 }
 .tool-panel .result-box {
-  margin-top: 26px;
-  padding: 26px;
-  background: linear-gradient(
-    180deg,
-    color-mix(in srgb, var(--surface-raised) 36%, var(--bg)),
-    var(--bg)
-  );
-  border: 1px solid var(--line-strong);
-  border-radius: 18px;
-  box-shadow:
-    inset 0 1px 0 color-mix(in srgb, var(--text) 6%, transparent),
-    0 14px 34px -14px rgba(0, 0, 0, 0.24);
+  margin-top: 24px;
+  padding: 22px;
+  background: var(--bg);
+  border: 2.5px solid var(--line-strong);
+  border-radius: 16px;
+  box-shadow: var(--chunky-sm, 3px 3px 0 #18181b);
 }
 .tool-panel .result-box > .result-heading {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 0 0 18px;
+  gap: 9px;
+  margin: 0 0 16px;
   color: var(--text);
   font-size: 16px;
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: 1.6;
+  font-weight: 900;
 }
 .tool-panel .result-box > .result-heading::before {
   content: '';
-  width: 6px;
-  height: 6px;
+  width: 10px;
+  height: 10px;
   border-radius: 50%;
   background: var(--accent);
-  box-shadow: 0 0 10px var(--accent);
-}
-.tool-panel .result-box:focus-within {
-  border-color: var(--accent-border);
+  border: 2px solid var(--line-strong);
 }
 .tool-panel .task-progress {
-  padding: 18px 22px;
-  border: 1px solid var(--line-strong);
-  border-radius: 16px;
-  background: var(--bg);
+  padding: 16px 20px;
+  border: 2.5px solid var(--line-strong);
+  border-radius: 14px;
+  background: var(--surface);
   color: var(--text);
-  box-shadow: inset 0 1px 0 color-mix(in srgb, var(--text) 5%, transparent);
+  box-shadow: var(--chunky-sm, 3px 3px 0 #18181b);
 }
 .tool-panel .task-progress > div:first-child {
   gap: 16px;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
   font-size: 13px;
-  line-height: 1.7;
+  font-weight: 700;
 }
 .tool-panel .task-progress strong {
   color: var(--accent);
+  font-weight: 900;
   font-variant-numeric: tabular-nums;
 }
 .tool-panel .progress-track {
-  height: 6px;
-  background: var(--line-strong);
+  height: 12px;
+  background: var(--bg);
+  border: 2px solid var(--line-strong);
   border-radius: 999px;
+  overflow: hidden;
 }
 .tool-panel .progress-track > span {
   width: 100%;
   height: 100%;
-  background: linear-gradient(90deg, var(--accent), var(--accent-cyan));
+  background: var(--grad-accent, linear-gradient(90deg, #f05a28, #ff9f43));
   border-radius: inherit;
   transform-origin: left;
   transition: transform 180ms var(--task-ease);
 }
-.tool-panel .task-progress.is-complete {
-  border-color: var(--accent-border);
-}
 @media (max-width: 540px) {
   .tool-panel .dropzone,
   .tool-panel .dropzone-button {
-    min-height: 210px;
-  }
-  .tool-panel .dropzone-button {
-    padding: 26px 18px;
-  }
-  .tool-panel .dropzone-button strong {
-    max-width: 18em;
-    font-size: 15px;
-  }
-  .tool-panel .dropzone-button > span:last-child {
-    font-size: 12px;
+    min-height: 200px;
   }
   .tool-panel .result-box {
-    padding: 18px 16px;
-  }
-  .tool-panel .task-progress {
     padding: 16px;
-  }
-  .tool-panel .task-button-feedback {
-    flex-wrap: wrap;
   }
 }
 @media (prefers-reduced-motion: reduce) {
   .tool-panel .dropzone,
-  .tool-panel .dropzone::before,
   .tool-panel .dropzone-icon,
-  .tool-panel .task-feedback-button,
   .tool-panel .progress-track > span {
     transition: none;
-  }
-  .tool-panel .dropzone:hover .dropzone-icon,
-  .tool-panel .dropzone.is-dragging .dropzone-icon {
-    transform: none;
   }
 }

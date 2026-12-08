@@ -121,7 +121,7 @@ function ToolRoute() {
   const siblings = tools.filter((t) => t.category === tool.category);
 
   return (
-    <div className="tool-studio-wrap">
+    <div className={`tool-studio-wrap category-${tool.category}`}>
       <div className="tool-breadcrumb">
         <Link to="/">工具箱</Link>
         <span>/</span>

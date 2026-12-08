@@ -1,492 +1,278 @@
-.breathing-scene {
-  --breathing-glass-size: 186px;
-  --breathing-core-size: 74px;
-  --breathing-lid-size: 196px;
-  --breathing-pointer-x: 0deg;
-  --breathing-pointer-y: 0deg;
-  --breathing-scroll: 0px;
-  --breathing-light-x: 50%;
-  --breathing-edge: rgba(255, 255, 255, 0.92);
-  --breathing-edge-faint: rgba(145, 134, 120, 0.16);
-  --breathing-pane: rgba(255, 253, 249, 0.76);
-  --breathing-pane-deep: rgba(235, 228, 218, 0.42);
-  --breathing-reflection: rgba(255, 255, 255, 0.98);
-  --breathing-core: #fbf9f5;
+.breathing-scene.gacha-deck-scene {
   position: relative;
   width: 100%;
-  height: 100%;
+  max-width: 390px;
   min-height: 360px;
-  pointer-events: none;
-  user-select: none;
-  contain: layout style;
-  isolation: isolate;
-}
-
-.caustic-rainbow-halo {
-  position: absolute;
-  inset: 6% 8%;
-  border-radius: 50%;
-  background: conic-gradient(
-    from 32deg at 50% 50%,
-    rgba(255, 198, 178, 0.34),
-    rgba(255, 232, 184, 0.26),
-    rgba(198, 236, 214, 0.3),
-    rgba(192, 222, 255, 0.34),
-    rgba(234, 202, 252, 0.28),
-    rgba(255, 198, 178, 0.34)
-  );
-  filter: blur(34px);
-  opacity: 0.85;
-  transform: scale(1.06) rotate(-8deg);
-  animation: caustic-drift 11s ease-in-out infinite alternate;
-}
-
-.breathing-particles,
-.breathing-camera {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-
-.breathing-camera {
   display: grid;
   place-items: center;
-  perspective: 1040px;
-  perspective-origin: 50% 45%;
+  isolation: isolate;
+  --px: 0deg;
+  --py: 0deg;
 }
 
-.breathing-lift,
-.breathing-assembly,
-.breathing-glass,
-.breathing-core,
-.breathing-lid {
-  transform-style: preserve-3d;
+.breathing-particles {
+  position: absolute;
+  inset: -24px;
+  width: calc(100% + 48px);
+  height: calc(100% + 48px);
+  pointer-events: none;
+  z-index: 4;
 }
 
-.breathing-lift {
-  width: var(--breathing-glass-size);
-  height: var(--breathing-glass-size);
-  margin-top: -12px;
-  animation: breathing-suspension 7.8s cubic-bezier(0.42, 0, 0.58, 1) infinite;
+/* Decorative slow-rotating dashed orbit (E2E verified class) */
+.caustic-rainbow-halo {
+  position: absolute;
+  width: 310px;
+  height: 310px;
+  border-radius: 50%;
+  border: 2.5px dashed color-mix(in srgb, var(--accent, #ff477e) 38%, transparent);
+  z-index: 0;
+  animation: gachaOrbitSpin 28s linear infinite;
+  pointer-events: none;
 }
 
-.breathing-assembly {
+/* 3D Perspective Card Stack */
+.gacha-stack {
   position: relative;
-  width: 100%;
-  height: 100%;
-  transform: translateY(var(--breathing-scroll)) rotateX(calc(-18deg + var(--breathing-pointer-y)))
-    rotateY(calc(32deg + var(--breathing-pointer-x))) rotateZ(-3deg);
-  transition: transform 90ms linear;
+  z-index: 2;
+  width: 312px;
+  perspective: 1100px;
 }
 
-/* Organic Liquid Porcelain Petals & Clear Water Droplets (Scheme C Centerpiece) */
-.porcelain-petal {
-  position: absolute;
-  border-radius: 62% 38% 54% 46% / 48% 60% 40% 52%;
-  background: radial-gradient(
-    circle at 28% 24%,
-    #ffffff 0%,
-    #f8f5ef 44%,
-    #e5dfd5 82%,
-    #d8d0c5 100%
-  );
-  box-shadow:
-    inset 6px 8px 18px rgba(255, 255, 255, 0.98),
-    inset -8px -10px 22px rgba(168, 156, 140, 0.28),
-    0 22px 44px -12px rgba(96, 86, 72, 0.22);
-  border: 1px solid rgba(255, 255, 255, 0.92);
-}
-
-.porcelain-petal-a {
-  inset: -14px;
-  transform: translateZ(18px) rotateZ(18deg) rotateX(14deg);
-  animation: petal-morph-a 9s ease-in-out infinite alternate;
-}
-
-.porcelain-petal-b {
-  inset: -6px;
-  border-radius: 44% 56% 63% 37% / 58% 42% 58% 42%;
-  background:
-    radial-gradient(circle at 32% 28%, #ffffff 0%, #fcfaf6 48%, #ebe5dc 85%),
-    linear-gradient(135deg, rgba(255, 206, 192, 0.22), rgba(196, 226, 255, 0.22));
-  transform: translateZ(46px) rotateZ(-28deg) rotateY(22deg);
-  animation: petal-morph-b 8.2s ease-in-out infinite alternate;
-}
-
-.porcelain-petal-c {
-  inset: 14px;
-  border-radius: 55% 45% 42% 58% / 46% 54% 46% 54%;
-  background: radial-gradient(circle at 35% 30%, #ffffff 0%, #f7f3ec 56%, #e2dbd0 100%);
-  transform: translateZ(72px) rotateZ(42deg) rotateX(-16deg);
-}
-
-.water-droplet {
-  position: absolute;
-  border-radius: 54% 46% 48% 52% / 52% 54% 46% 48%;
-  background: radial-gradient(
-    circle at 30% 26%,
-    rgba(255, 255, 255, 0.98) 0%,
-    rgba(255, 255, 255, 0.45) 26%,
-    rgba(226, 236, 245, 0.24) 64%,
-    rgba(190, 204, 218, 0.48) 100%
-  );
-  border: 1px solid rgba(255, 255, 255, 0.95);
-  box-shadow:
-    inset 4px 5px 12px rgba(255, 255, 255, 0.98),
-    inset -4px -6px 14px rgba(140, 156, 172, 0.28),
-    0 14px 28px -8px rgba(78, 70, 58, 0.2);
-}
-
-.water-droplet-1 {
-  width: 64px;
-  height: 72px;
-  top: -18px;
-  right: -12px;
-  transform: translateZ(94px) rotateZ(16deg);
-}
-
-.water-droplet-2 {
-  width: 56px;
-  height: 52px;
-  bottom: -10px;
-  left: -16px;
-  transform: translateZ(86px) rotateZ(-22deg);
-}
-
-.water-droplet-3 {
-  width: 42px;
-  height: 46px;
-  top: 24px;
-  left: -22px;
-  transform: translateZ(64px) rotateZ(12deg);
-}
-
-.water-droplet-4 {
-  width: 48px;
-  height: 54px;
-  bottom: 4px;
-  right: -18px;
-  transform: translateZ(78px) rotateZ(-14deg);
-}
-
-.breathing-glass,
-.breathing-core,
-.breathing-lid {
-  position: absolute;
-  width: var(--breathing-glass-size);
-  height: var(--breathing-glass-size);
-}
-
-.breathing-glass-face,
-.breathing-core-face,
-.breathing-lid-face {
+.gacha-back-card {
   position: absolute;
   inset: 0;
-  display: block;
-  backface-visibility: visible;
-  border-radius: 36px;
+  border-radius: 24px;
+  border: 2.5px solid var(--line-strong, #1d152b);
+  pointer-events: none;
+  transition: transform 280ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.breathing-glass-face {
-  border: 1px solid var(--breathing-edge);
-  background: linear-gradient(
-    148deg,
-    rgba(255, 255, 255, 0.68) 0%,
-    rgba(248, 244, 236, 0.32) 48%,
-    rgba(232, 224, 212, 0.24) 100%
-  );
-  box-shadow:
-    inset 0 1.5px 0 rgba(255, 255, 255, 0.95),
-    inset 0 0 28px rgba(255, 242, 230, 0.35);
+.gacha-back-1 {
+  background: linear-gradient(135deg, #ffd1dc 0%, #ffe6a7 100%);
+  transform: rotate(-6deg) translate(-10px, 6px);
+  z-index: 0;
 }
 
-.breathing-glass .breathing-face-front {
-  transform: translateZ(calc(var(--breathing-glass-size) / 2));
-}
-.breathing-glass .breathing-face-back {
-  transform: rotateY(180deg) translateZ(calc(var(--breathing-glass-size) / 2));
-  border-color: var(--breathing-edge-faint);
-  background: radial-gradient(circle at 50% 50%, rgba(255, 255, 255, 0.45), transparent 72%);
-}
-.breathing-glass .breathing-face-right {
-  transform: rotateY(90deg) translateZ(calc(var(--breathing-glass-size) / 2));
-  background: linear-gradient(110deg, var(--breathing-pane-deep), var(--breathing-pane));
-}
-.breathing-glass .breathing-face-left {
-  transform: rotateY(-90deg) translateZ(calc(var(--breathing-glass-size) / 2));
-  border-color: var(--breathing-edge-faint);
-  background: linear-gradient(160deg, rgba(255, 255, 255, 0.4), transparent);
-}
-.breathing-glass .breathing-face-top {
-  transform: rotateX(90deg) translateZ(calc(var(--breathing-glass-size) / 2));
-  background: linear-gradient(
-    135deg,
-    rgba(255, 255, 255, 0.88),
-    rgba(255, 218, 204, 0.24) 55%,
-    rgba(204, 228, 255, 0.28)
-  );
-}
-.breathing-glass .breathing-face-bottom {
-  transform: rotateX(-90deg) translateZ(calc(var(--breathing-glass-size) / 2));
-  background: radial-gradient(circle, rgba(224, 214, 200, 0.45), rgba(188, 176, 160, 0.14));
+.gacha-back-2 {
+  background: linear-gradient(135deg, #baeaff 0%, #b8f5d4 100%);
+  transform: rotate(5deg) translate(10px, 8px);
+  z-index: 1;
 }
 
-.breathing-etch {
-  position: absolute;
+.gacha-stack:hover .gacha-back-1 {
+  transform: rotate(-10deg) translate(-18px, 4px);
+}
+
+.gacha-stack:hover .gacha-back-2 {
+  transform: rotate(9deg) translate(18px, 6px);
+}
+
+/* Main Interactive Front Gacha Card */
+.gacha-front-card {
+  position: relative;
+  z-index: 3;
+  border-radius: 24px;
+  background: var(--surface, #ffffff);
+  border: 2.5px solid var(--line-strong, #1d152b);
+  box-shadow: 7px 7px 0 var(--cat-shadow, var(--shadow-tint, #ffb3c6));
+  overflow: hidden;
+  transform: rotateX(var(--py)) rotateY(var(--px));
+  transition:
+    transform 240ms ease-out,
+    box-shadow 220ms ease;
+}
+
+.gacha-front-card.is-flipping {
+  animation: gachaCardFlip 440ms cubic-bezier(0.34, 1.56, 0.64, 1);
+}
+
+@keyframes gachaCardFlip {
+  0% {
+    transform: rotateY(0deg) scale(1);
+  }
+  42% {
+    transform: rotateY(88deg) scale(0.92);
+  }
+  58% {
+    transform: rotateY(-88deg) scale(0.94);
+  }
+  100% {
+    transform: rotateY(0deg) scale(1);
+  }
+}
+
+.gacha-card-cover {
+  position: relative;
+  padding: 22px 20px 20px;
+  background: var(--cat-grad, linear-gradient(135deg, #ff477e, #ff9e00));
+  color: #ffffff;
+  border-bottom: 2.5px solid var(--line-strong, #1d152b);
   display: flex;
-  gap: 4px;
-  left: 20px;
-  bottom: 20px;
-}
-.breathing-etch i {
-  display: block;
-  width: 2px;
-  height: 12px;
-  border-radius: 2px;
-  background: rgba(96, 86, 74, 0.35);
-}
-.breathing-etch i:nth-child(2) {
-  height: 18px;
-  margin-top: -6px;
-  background: rgba(96, 86, 74, 0.65);
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
 }
 
-.breathing-core {
-  width: var(--breathing-core-size);
-  height: var(--breathing-core-size);
-  left: calc((var(--breathing-glass-size) - var(--breathing-core-size)) / 2);
-  top: calc((var(--breathing-glass-size) - var(--breathing-core-size)) / 2);
-  animation: breathing-core-pulse 5.4s ease-in-out infinite;
-}
-
-.breathing-core-face {
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.95);
-  background: radial-gradient(
-    circle at 30% 30%,
-    #ffffff 0%,
-    #fbf8f3 45%,
-    #f2e6de 75%,
-    #e2ebf5 100%
-  );
-  box-shadow:
-    inset 0 0 22px rgba(255, 255, 255, 0.95),
-    0 12px 32px rgba(120, 106, 90, 0.18);
-}
-
-.breathing-core .breathing-face-front {
-  transform: translateZ(calc(var(--breathing-core-size) / 2));
-}
-.breathing-core .breathing-face-back {
-  transform: rotateY(180deg) translateZ(calc(var(--breathing-core-size) / 2));
-}
-.breathing-core .breathing-face-right {
-  transform: rotateY(90deg) translateZ(calc(var(--breathing-core-size) / 2));
-}
-.breathing-core .breathing-face-left {
-  transform: rotateY(-90deg) translateZ(calc(var(--breathing-core-size) / 2));
-}
-.breathing-core .breathing-face-top {
-  transform: rotateX(90deg) translateZ(calc(var(--breathing-core-size) / 2));
-}
-.breathing-core .breathing-face-bottom {
-  transform: rotateX(-90deg) translateZ(calc(var(--breathing-core-size) / 2));
-}
-
-.breathing-lid {
-  width: var(--breathing-lid-size);
-  height: 8px;
-  left: calc((var(--breathing-glass-size) - var(--breathing-lid-size)) / 2);
-  top: -18px;
-  animation: breathing-lid-float 7.8s cubic-bezier(0.42, 0, 0.58, 1) infinite;
-}
-
-.breathing-lid-face {
-  border: 1px solid rgba(255, 255, 255, 0.85);
-  background: rgba(255, 255, 255, 0.55);
-}
-
-.breathing-floor {
+.gacha-card-cover::after {
+  content: '';
   position: absolute;
-  left: 16%;
-  right: 16%;
-  height: 26%;
-  top: 68%;
+  width: 110px;
+  height: 110px;
+  right: -24px;
+  top: -32px;
   border-radius: 50%;
-  background: radial-gradient(
-    ellipse,
-    rgba(136, 122, 106, 0.18) 0%,
-    rgba(255, 204, 188, 0.16) 38%,
-    rgba(196, 224, 255, 0.14) 58%,
-    transparent 76%
-  );
-  transform: rotate(-4deg);
-  filter: blur(12px);
+  background: rgba(255, 255, 255, 0.2);
+  pointer-events: none;
 }
 
-.breathing-orbit {
-  position: absolute;
-  left: 50%;
-  top: 49%;
-  width: 78%;
-  height: 28%;
-  border: 1px solid var(--breathing-edge-faint);
-  border-radius: 50%;
-  transform: translate(-50%, -50%) rotate(-9deg);
+.gacha-cover-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 11px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.24);
+  border: 1.5px solid rgba(255, 255, 255, 0.7);
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.04em;
 }
 
-.breathing-orbit-far {
-  border-bottom-color: transparent;
-  opacity: 0.5;
-  width: 88%;
-  height: 34%;
+.gacha-cover-icon {
+  width: 54px;
+  height: 54px;
+  border-radius: 16px;
+  display: grid;
+  place-items: center;
+  background: #ffffff;
+  color: #1d152b;
+  border: 2.5px solid #1d152b;
+  box-shadow: 4px 4px 0 rgba(29, 21, 43, 0.22);
+  transform: rotate(4deg);
+  transition: transform 240ms cubic-bezier(0.34, 1.56, 0.64, 1);
 }
 
-.breathing-orbit-mid {
-  border-style: dashed;
-  border-color: rgba(145, 134, 120, 0.18);
-  width: 68%;
-  height: 24%;
-  top: 50%;
-  transform: translate(-50%, -50%) rotate(5deg);
+.gacha-front-card:hover .gacha-cover-icon {
+  transform: rotate(-8deg) scale(1.08);
 }
 
-.breathing-orbit-near {
-  border-top-color: transparent;
-  border-left-color: transparent;
-  border-right-color: rgba(145, 134, 120, 0.26);
-  opacity: 0.65;
-  top: 54%;
-  transform: translate(-50%, -50%) rotate(15deg);
+.gacha-card-content {
+  padding: 18px 20px 20px;
+  display: grid;
+  gap: 10px;
 }
 
-.breathing-coordinate {
-  position: absolute;
+.gacha-card-kicker {
+  font-size: 11px;
+  font-weight: 900;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--cat-solid, var(--accent));
+}
+
+.gacha-card-content h3 {
+  font-size: 21px;
+  font-weight: 900;
+  color: var(--text);
+  line-height: 1.2;
+}
+
+.gacha-card-content p {
+  font-size: 13.5px;
+  font-weight: 500;
+  line-height: 1.6;
+  color: var(--muted);
+  min-height: 44px;
+}
+
+.gacha-card-actions {
   display: flex;
   align-items: center;
   gap: 8px;
-  opacity: 0.55;
+  margin-top: 4px;
 }
 
-.breathing-coordinate-left {
-  left: 6%;
-  top: 16%;
+.gacha-shuffle-btn {
+  flex: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  height: 40px;
+  padding: 0 12px;
+  border-radius: 12px;
+  background: var(--bg, #fff9f3);
+  color: var(--text);
+  border: 2px solid var(--line-strong, #1d152b);
+  box-shadow: 3px 3px 0 var(--cat-shadow, var(--shadow-tint));
+  font-size: 13px;
+  font-weight: 800;
+  transition: transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 160ms;
 }
 
-.breathing-coordinate-right {
-  right: 6%;
-  bottom: 16%;
+.gacha-shuffle-btn:hover {
+  transform: translate(-1.5px, -1.5px);
+  box-shadow: 4.5px 4.5px 0 var(--cat-shadow, var(--shadow-tint));
 }
 
-.breathing-coordinate span {
-  width: 11px;
-  height: 1px;
-  background: rgba(112, 102, 90, 0.45);
+.gacha-shuffle-btn:active {
+  transform: translate(1.5px, 1.5px);
+  box-shadow: 1px 1px 0 var(--cat-shadow, var(--shadow-tint));
 }
 
-.breathing-coordinate span + span {
-  width: 1px;
-  height: 11px;
-  margin-left: -14px;
+.gacha-open-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 40px;
+  padding: 0 15px;
+  border-radius: 12px;
+  background: var(--cat-grad, var(--grad-accent));
+  color: #ffffff;
+  border: 2px solid var(--line-strong, #1d152b);
+  box-shadow: 3px 3px 0 var(--cat-shadow, var(--shadow-tint));
+  font-size: 13px;
+  font-weight: 900;
+  white-space: nowrap;
+  transition: transform 160ms cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 160ms;
 }
 
-.breathing-coordinate em {
-  font-style: normal;
-  font-family: 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
-  font-size: 9px;
-  letter-spacing: 0.18em;
-  color: var(--subtle);
-  margin-left: 6px;
+.gacha-open-btn:hover {
+  transform: translate(-1.5px, -1.5px);
+  box-shadow: 4.5px 4.5px 0 var(--cat-shadow, var(--shadow-tint));
 }
 
-:root[data-theme='dark'] .porcelain-petal {
-  background: radial-gradient(circle at 28% 24%, #383b40 0%, #232529 52%, #15171a 100%);
-  box-shadow:
-    inset 4px 6px 16px rgba(255, 255, 255, 0.18),
-    inset -8px -10px 20px rgba(0, 0, 0, 0.55),
-    0 22px 44px -12px rgba(0, 0, 0, 0.65);
-  border-color: rgba(255, 255, 255, 0.16);
-}
-
-:root[data-theme='dark'] .breathing-glass-face {
-  border-color: rgba(255, 255, 255, 0.22);
-  background: linear-gradient(148deg, rgba(255, 255, 255, 0.12), rgba(30, 32, 36, 0.45));
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
-}
-
-@keyframes caustic-drift {
-  0% {
-    transform: scale(1.02) rotate(-8deg);
+@keyframes gachaOrbitSpin {
+  from {
+    transform: rotate(0deg);
   }
-  100% {
-    transform: scale(1.1) rotate(12deg);
-  }
-}
-
-@keyframes petal-morph-a {
-  0% {
-    border-radius: 62% 38% 54% 46% / 48% 60% 40% 52%;
-  }
-  100% {
-    border-radius: 48% 52% 62% 38% / 58% 44% 56% 42%;
+  to {
+    transform: rotate(360deg);
   }
 }
 
-@keyframes petal-morph-b {
-  0% {
-    border-radius: 44% 56% 63% 37% / 58% 42% 58% 42%;
-  }
-  100% {
-    border-radius: 58% 42% 46% 54% / 44% 58% 42% 56%;
-  }
+/* Visibility Pause & Static Reduced-Motion States (E2E verified) */
+.breathing-scene[data-scene-state='paused'] *,
+.breathing-scene[data-scene-state='paused'] .caustic-rainbow-halo {
+  animation-play-state: paused !important;
 }
 
-@keyframes breathing-suspension {
-  0%,
-  100% {
-    transform: translateY(0);
-  }
-  50% {
-    transform: translateY(-12px);
-  }
+.breathing-scene[data-scene-state='static'] *,
+.breathing-scene[data-scene-state='static'] .caustic-rainbow-halo {
+  animation-name: none !important;
 }
 
-@keyframes breathing-lid-float {
-  0%,
-  100% {
-    transform: translateY(0);
+@media (max-width: 760px) {
+  .breathing-scene.gacha-deck-scene {
+    min-height: 310px;
   }
-  50% {
-    transform: translateY(-5px);
+  .gacha-stack {
+    width: min(300px, 92%);
   }
-}
-
-@keyframes breathing-core-pulse {
-  0%,
-  100% {
-    filter: brightness(1);
+  .caustic-rainbow-halo {
+    width: 240px;
+    height: 240px;
   }
-  50% {
-    filter: brightness(1.06);
-  }
-}
-
-@media (max-width: 640px) {
-  .breathing-scene {
-    --breathing-glass-size: 140px;
-    --breathing-core-size: 54px;
-    --breathing-lid-size: 148px;
-    min-height: 260px;
-  }
-}
-
-.breathing-scene[data-scene-state='paused']
-  :is(.breathing-lift, .breathing-core, .breathing-lid, .caustic-rainbow-halo, .porcelain-petal) {
-  animation-play-state: paused;
-}
-
-.breathing-scene[data-scene-state='static']
-  :is(.breathing-lift, .breathing-core, .breathing-lid, .caustic-rainbow-halo, .porcelain-petal) {
-  animation: none;
 }

@@ -1,12 +1,48 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router-dom';
+import { ArrowUpRight, Dices, Sparkles } from 'lucide-react';
+import { categories, tools } from '../lib/registry';
 import { chooseSceneQuality, sceneIsOverBudget } from '../lib/scene-quality';
 import './breathing-box.css';
 
-const faces = ['front', 'back', 'left', 'right', 'top', 'bottom'] as const;
+interface Confetti {
+  x: number;
+  y: number;
+  vx: number;
+  vy: number;
+  born: number;
+  color: string;
+  size: number;
+  rot: number;
+}
+
+const CANDY_COLORS = ['#ff477e', '#ff9e00', '#00c49a', '#3b82f6', '#a855f7', '#facc15'];
 
 export default function BreathingBox() {
   const element = useRef<HTMLDivElement>(null);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const burstRef = useRef<() => void>(() => {});
+  const [cardIndex, setCardIndex] = useState(0);
+  const [flipping, setFlipping] = useState(false);
+
+  const currentTool = tools[cardIndex % tools.length];
+  const Icon = currentTool.icon;
+  const catLabel =
+    categories.find((c) => c.id === currentTool.category)?.label || '精选工具';
+
+  const drawNextCard = () => {
+    if (flipping) return;
+    setFlipping(true);
+    burstRef.current();
+    setTimeout(() => {
+      setCardIndex((prev) => {
+        let next = Math.floor(Math.random() * tools.length);
+        if (next === prev) next = (prev + 1) % tools.length;
+        return next;
+      });
+    }, 180);
+    setTimeout(() => setFlipping(false), 450);
+  };
 
   useEffect(() => {
     const target = element.current;
@@ -22,6 +58,7 @@ export default function BreathingBox() {
     };
     const interactionArea =
       root.closest<HTMLElement>('.hero-section, .home-hero, [data-hero]') || root.parentElement;
+
     let width = 1;
     let height = 1;
     let visible = true;
@@ -31,19 +68,39 @@ export default function BreathingBox() {
     let lastFrame = 0;
     let clock = 0;
     let renderedFrames = 0;
-    let lightTheme = document.documentElement.dataset.theme !== 'dark';
     let performanceFallback = false;
     let frameWindow: number[] = [];
     let pointerX = 0;
     let pointerY = 0;
     let currentX = 0;
     let currentY = 0;
-    let scrollProgress = 0;
+    let confetti: Confetti[] = [];
+
     let settings = chooseSceneQuality({
       width: innerWidth,
       pixelRatio: devicePixelRatio,
       reducedMotion: media.matches,
     });
+
+    burstRef.current = () => {
+      if (root.dataset.sceneState !== 'running') return;
+      const cx = width * 0.5;
+      const cy = height * 0.45;
+      for (let i = 0; i < 18; i++) {
+        const angle = (i / 18) * Math.PI * 2 + Math.random() * 0.35;
+        const speed = 0.7 + Math.random() * 1.1;
+        confetti.push({
+          x: cx,
+          y: cy,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 0.5,
+          born: clock,
+          color: CANDY_COLORS[i % CANDY_COLORS.length],
+          size: 3.5 + Math.random() * 3.5,
+          rot: Math.random() * Math.PI,
+        });
+      }
+    };
 
     const draw = (time: number) => {
       if (!context) return;
@@ -51,60 +108,41 @@ export default function BreathingBox() {
       context.setTransform(ratio, 0, 0, ratio, 0, 0);
       context.clearRect(0, 0, width, height);
       root.dataset.sceneFrames = String(++renderedFrames);
-      const scale = Math.min(width / 500, height / 440);
-      const cx = width * 0.5 + currentX * 1.8;
-      const cy = height * 0.48 + currentY * 1.8;
+
       const stable = root.dataset.sceneState === 'static';
       const progress = stable ? 0 : time;
 
-      // Scheme C: Iridescent Rainbow Caustic Rays Cast on Porcelain Canvas
-      const causticColors = lightTheme
-        ? ['255, 192, 172', '186, 218, 255', '210, 238, 202', '238, 198, 248', '255, 224, 178']
-        : ['225, 210, 190', '148, 196, 225', '168, 218, 198', '212, 182, 225', '235, 205, 168'];
-
-      for (let ray = 0; ray < 5; ray++) {
-        const rayAngle = (ray / 5) * Math.PI * 2 + progress * 0.18;
-        const rx = cx + Math.cos(rayAngle) * 78 * scale;
-        const ry = cy + Math.sin(rayAngle) * 62 * scale;
-        const rad = (118 + (ray % 2) * 28) * scale;
-        const grad = context.createRadialGradient(rx, ry, 4 * scale, rx, ry, Math.max(12, rad));
-        const col = causticColors[ray % causticColors.length];
-        grad.addColorStop(0, `rgba(${col}, ${lightTheme ? 0.24 : 0.14})`);
-        grad.addColorStop(0.55, `rgba(${col}, ${lightTheme ? 0.09 : 0.05})`);
-        grad.addColorStop(1, `rgba(${col}, 0)`);
-        context.fillStyle = grad;
+      // Ambient floating candy dots around the card deck
+      const count = Math.min(10, settings.particles);
+      for (let i = 0; i < count; i++) {
+        const angle = (i / count) * Math.PI * 2 + progress * 0.22;
+        const rx = width * 0.42;
+        const ry = height * 0.42;
+        const x = width * 0.5 + Math.cos(angle) * rx;
+        const y = height * 0.5 + Math.sin(angle) * ry;
+        const size = 3.2 + (i % 3) * 1.4;
+        context.fillStyle = CANDY_COLORS[i % CANDY_COLORS.length];
+        context.globalAlpha = 0.55;
         context.beginPath();
-        context.arc(rx, ry, Math.max(12, rad), 0, Math.PI * 2);
+        context.arc(x, y, size, 0, Math.PI * 2);
         context.fill();
       }
+      context.globalAlpha = 1;
 
-      // Floating Water-Droplet & Pearl Micro-Caustics
-      for (let index = 0; index < settings.particles; index++) {
-        const lane = index % 3;
-        const angle = (index / settings.particles) * Math.PI * 2 + progress * (0.12 + lane * 0.025);
-        const radius = (138 + lane * 20) * scale;
-        const x = cx + Math.cos(angle) * radius + Math.sin(angle * 2) * 8 * scale;
-        const y =
-          cy + Math.sin(angle) * radius * (0.36 + lane * 0.05) + Math.cos(angle) * 26 * scale;
-        const depth = (Math.sin(angle) + 1) / 2;
-        const size = (index % 5 === 0 ? 4.2 : 1.4 + depth * 1.2) * scale;
-
-        // Water droplet specular fill
-        context.beginPath();
-        context.fillStyle = lightTheme
-          ? `rgba(255, 255, 255, ${0.55 + depth * 0.38})`
-          : `rgba(244, 240, 232, ${0.32 + depth * 0.42})`;
-        context.arc(x, y, Math.max(0.8, size), 0, Math.PI * 2);
-        context.fill();
-
-        if (index % 5 === 0) {
-          context.beginPath();
-          context.strokeStyle = lightTheme
-            ? `rgba(168, 152, 134, ${0.22 + depth * 0.18})`
-            : `rgba(244, 240, 232, ${0.2 + depth * 0.18})`;
-          context.lineWidth = 0.8;
-          context.arc(x, y, Math.max(1.6, size * 1.45), 0, Math.PI * 2);
-          context.stroke();
+      // Card-flip burst confetti particles
+      if (!stable && confetti.length > 0) {
+        confetti = confetti.filter((c) => time - c.born < 0.85);
+        for (const c of confetti) {
+          const age = Math.max(0, (time - c.born) / 0.85);
+          const x = c.x + c.vx * age * 115;
+          const y = c.y + c.vy * age * 115 + age * age * 64;
+          context.save();
+          context.globalAlpha = 1 - age;
+          context.translate(x, y);
+          context.rotate(c.rot + age * 6);
+          context.fillStyle = c.color;
+          context.fillRect(-c.size, -c.size * 0.6, c.size * 2, c.size * 1.2);
+          context.restore();
         }
       }
     };
@@ -116,12 +154,12 @@ export default function BreathingBox() {
       lastDraw = 0;
       frameWindow = [];
     };
+
     const setTransform = () => {
-      root.style.setProperty('--breathing-pointer-x', `${currentX.toFixed(3)}deg`);
-      root.style.setProperty('--breathing-pointer-y', `${currentY.toFixed(3)}deg`);
-      root.style.setProperty('--breathing-scroll', `${(scrollProgress * -14).toFixed(2)}px`);
-      root.style.setProperty('--breathing-light-x', `${50 + currentX * 4}%`);
+      root.style.setProperty('--px', `${currentX.toFixed(2)}deg`);
+      root.style.setProperty('--py', `${currentY.toFixed(2)}deg`);
     };
+
     const tick = (now: number) => {
       if (stopped || root.dataset.sceneState !== 'running') return;
       if (lastFrame) frameWindow.push(now - lastFrame);
@@ -138,13 +176,14 @@ export default function BreathingBox() {
         const elapsed = lastDraw ? Math.min(100, now - lastDraw) : 0;
         clock += elapsed / 1000;
         lastDraw = now;
-        currentX += (pointerX - currentX) * 0.1;
-        currentY += (pointerY - currentY) * 0.1;
+        currentX += (pointerX - currentX) * 0.12;
+        currentY += (pointerY - currentY) * 0.12;
         setTransform();
         draw(clock);
       }
       animation = requestAnimationFrame(tick);
     };
+
     function updateState() {
       if (stopped) return;
       cancel();
@@ -172,7 +211,7 @@ export default function BreathingBox() {
           ? 'paused'
           : 'running';
       if (isStatic) {
-        currentX = currentY = pointerX = pointerY = scrollProgress = 0;
+        currentX = currentY = pointerX = pointerY = 0;
         setTransform();
       }
       const ratio = settings.pixelRatio;
@@ -181,12 +220,14 @@ export default function BreathingBox() {
       draw(clock);
       if (root.dataset.sceneState === 'running') animation = requestAnimationFrame(tick);
     }
+
     const resize = () => {
       const bounds = root.getBoundingClientRect();
-      width = Math.max(1, bounds.width);
-      height = Math.max(1, bounds.height);
+      width = Math.max(1, bounds.width + 48);
+      height = Math.max(1, bounds.height + 48);
       updateState();
     };
+
     const pointer = (event: PointerEvent) => {
       if (event.pointerType !== 'mouse' || root.dataset.sceneState !== 'running') return;
       const bounds = root.getBoundingClientRect();
@@ -201,19 +242,11 @@ export default function BreathingBox() {
           Math.min(1, (event.clientY - bounds.top - bounds.height / 2) / (bounds.height / 2)),
         ) * -6;
     };
+
     const leave = () => {
       pointerX = pointerY = 0;
     };
-    const scroll = () => {
-      if (root.dataset.sceneState !== 'running') return;
-      const bounds = root.getBoundingClientRect();
-      scrollProgress = Math.max(0, Math.min(1, -bounds.top / Math.max(1, bounds.height)));
-    };
-    const theme = new MutationObserver(() => {
-      lightTheme = document.documentElement.dataset.theme !== 'dark';
-      if (root.dataset.sceneState !== 'running') draw(clock);
-    });
-    theme.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
     const resizer = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(resize) : null;
     resizer?.observe(root);
     const observer =
@@ -230,7 +263,6 @@ export default function BreathingBox() {
     document.addEventListener('visibilitychange', updateState);
     media.addEventListener('change', updateState);
     window.addEventListener('resize', resize, { passive: true });
-    window.addEventListener('scroll', scroll, { passive: true });
     interactionArea?.addEventListener('pointermove', pointer, { passive: true });
     interactionArea?.addEventListener('pointerleave', leave);
     resize();
@@ -240,11 +272,9 @@ export default function BreathingBox() {
       cancel();
       observer?.disconnect();
       resizer?.disconnect();
-      theme.disconnect();
       document.removeEventListener('visibilitychange', updateState);
       media.removeEventListener('change', updateState);
       window.removeEventListener('resize', resize);
-      window.removeEventListener('scroll', scroll);
       interactionArea?.removeEventListener('pointermove', pointer);
       interactionArea?.removeEventListener('pointerleave', leave);
       context?.clearRect(0, 0, surface.width, surface.height);
@@ -255,65 +285,41 @@ export default function BreathingBox() {
   return (
     <div
       ref={element}
-      className="breathing-scene porcelain-sculpture-scene"
-      aria-hidden="true"
+      className="breathing-scene gacha-deck-scene"
       data-scene-state="static"
       data-scene-quality="static"
     >
-      <div className="breathing-floor" />
-      <div className="caustic-rainbow-halo" />
-      <div className="breathing-orbit breathing-orbit-far" />
-      <div className="breathing-orbit breathing-orbit-mid" />
-      <canvas className="breathing-particles" ref={canvas} />
-      <div className="breathing-camera">
-        <div className="breathing-lift">
-          <div className="breathing-assembly porcelain-assembly">
-            {/* Organic Liquid Porcelain & Water-Droplet Sculpture Layers */}
-            <div className="porcelain-petal porcelain-petal-a" />
-            <div className="porcelain-petal porcelain-petal-b" />
-            <div className="porcelain-petal porcelain-petal-c" />
-            <div className="water-droplet water-droplet-1" />
-            <div className="water-droplet water-droplet-2" />
-            <div className="water-droplet water-droplet-3" />
-            <div className="water-droplet water-droplet-4" />
-
-            {/* Inner Sculptural Porcelain Prism Core */}
-            <div className="breathing-core">
-              {faces.map((face) => (
-                <span key={face} className={`breathing-core-face breathing-face-${face}`} />
-              ))}
-            </div>
-            <div className="breathing-glass">
-              {faces.map((face) => (
-                <span key={face} className={`breathing-glass-face breathing-face-${face}`}>
-                  {face === 'front' && (
-                    <span className="breathing-etch">
-                      <i />
-                      <i />
-                      <i />
-                    </span>
-                  )}
-                </span>
-              ))}
-            </div>
-            <div className="breathing-lid">
-              {faces.map((face) => (
-                <span key={face} className={`breathing-lid-face breathing-face-${face}`} />
-              ))}
+      <div className="caustic-rainbow-halo" aria-hidden="true" />
+      <canvas className="breathing-particles" ref={canvas} aria-hidden="true" />
+      <div className="gacha-stack">
+        <div className="gacha-back-card gacha-back-1" aria-hidden="true" />
+        <div className="gacha-back-card gacha-back-2" aria-hidden="true" />
+        <div className={`gacha-front-card category-${currentTool.category} ${flipping ? 'is-flipping' : ''}`}>
+          <div className="gacha-card-cover">
+            <span className="gacha-cover-badge">
+              <Sparkles size={12} />
+              今日轻匣盲盒
+            </span>
+            <span className="gacha-cover-icon">
+              <Icon size={26} strokeWidth={2.2} />
+            </span>
+          </div>
+          <div className="gacha-card-content">
+            <span className="gacha-card-kicker">{catLabel}</span>
+            <h3>{currentTool.name}</h3>
+            <p>{currentTool.description}</p>
+            <div className="gacha-card-actions">
+              <button type="button" className="gacha-shuffle-btn" onClick={drawNextCard}>
+                <Dices size={15} />
+                <span>摇一摇换一张</span>
+              </button>
+              <Link to={`/tool/${currentTool.id}`} className="gacha-open-btn">
+                <span>立刻打开</span>
+                <ArrowUpRight size={14} />
+              </Link>
             </div>
           </div>
         </div>
-      </div>
-      <div className="breathing-orbit breathing-orbit-near" />
-      <div className="breathing-coordinate breathing-coordinate-left">
-        <span />
-        <span />
-        <em>白瓷</em>
-      </div>
-      <div className="breathing-coordinate breathing-coordinate-right">
-        <span />
-        <span />
-        <em>浮光</em>
       </div>
     </div>
   );

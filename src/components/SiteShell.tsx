@@ -29,6 +29,13 @@ import { useMember } from './MemberSession';
 import { GAODAOXIANG_PATH } from '../lib/gaodaoxiang';
 import { DOWNLOADS_PATH } from '../lib/downloads';
 
+const PALETTES = [
+  { id: 'aurora', label: '晚霞蜜瓜' },
+  { id: 'sunset', label: '海盐苏打' },
+  { id: 'ocean', label: '葡萄奶盖' },
+  { id: 'berry', label: '抹茶红豆' },
+] as const;
+
 const communityPages: Record<string, string> = {
   '/wall': '留言墙',
   '/gifs': 'GIF 表情包',
@@ -59,6 +66,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
   const sidebarRef = useRef<HTMLElement>(null);
   const contentRef = useRef<HTMLElement>(null);
   const ambientRef = useRef<HTMLDivElement>(null);
+  const progressBarRef = useRef<HTMLDivElement>(null);
   const paletteRef = useRef<HTMLDivElement>(null);
   const paletteInputRef = useRef<HTMLInputElement>(null);
   const overlayTrigger = useRef<HTMLElement | null>(null);
@@ -79,6 +87,14 @@ export default function SiteShell({ children }: { children: ReactNode }) {
       return saved === 'dark' ? 'dark' : 'light';
     } catch {
       return 'light';
+    }
+  });
+  const [palette, setPalette] = useState(() => {
+    try {
+      const saved = localStorage.getItem('qingxia:palette');
+      return PALETTES.some((item) => item.id === saved) ? saved! : 'aurora';
+    } catch {
+      return 'aurora';
     }
   });
   const { favorites } = useFavorites();
@@ -126,13 +142,41 @@ export default function SiteShell({ children }: { children: ReactNode }) {
     document.documentElement.dataset.theme = theme;
     document
       .querySelector('meta[name="theme-color"]')
-      ?.setAttribute('content', theme === 'dark' ? '#121315' : '#f6f4ee');
+      ?.setAttribute('content', theme === 'dark' ? '#110d1f' : '#fffaf7');
     try {
       localStorage.setItem('qingxia:theme', theme);
     } catch {
       /* Theme remains available in memory. */
     }
   }, [theme]);
+
+  useEffect(() => {
+    document.documentElement.dataset.palette = palette;
+    try {
+      localStorage.setItem('qingxia:palette', palette);
+    } catch {
+      /* Palette remains available in memory. */
+    }
+  }, [palette]);
+
+  useEffect(() => {
+    let raf = 0;
+    const updateScroll = () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = 0;
+        const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
+        const ratio = Math.max(0, Math.min(1, window.scrollY / max));
+        progressBarRef.current?.style.setProperty('--scroll-progress', ratio.toFixed(4));
+      });
+    };
+    window.addEventListener('scroll', updateScroll, { passive: true });
+    updateScroll();
+    return () => {
+      if (raf) cancelAnimationFrame(raf);
+      window.removeEventListener('scroll', updateScroll);
+    };
+  }, [location.pathname]);
 
   useEffect(() => {
     if (
@@ -309,7 +353,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
                       setPaletteOpen(false);
                     }}
                   >
-                    <span className="command-item-icon">
+                    <span className={`command-item-icon category-${tool.category}`}>
                       <Icon size={17} />
                     </span>
                     <span className="command-item-copy">
@@ -439,8 +483,8 @@ export default function SiteShell({ children }: { children: ReactNode }) {
       </aside>
 
       <div className="main-area" inert={menuOpen || paletteOpen}>
-        {/* Scheme C: Minimalist 3-Column Spatial Gallery Header */}
         <header className="topbar gallery-topbar">
+          <div className="scroll-rainbow-bar" ref={progressBarRef} aria-hidden="true" />
           <div className="topbar-start gallery-nav-left">
             <button
               className="icon-button mobile-menu"
@@ -454,6 +498,11 @@ export default function SiteShell({ children }: { children: ReactNode }) {
             >
               <Menu size={19} />
             </button>
+          </div>
+
+          <div className="gallery-brand-center">
+            <Brand />
+            <span className="gallery-page-indicator">{pageName}</span>
             <nav className="gallery-editorial-links" aria-label="快捷导航">
               <Link to="/" className={location.pathname === '/' && !activeView ? 'is-current' : ''}>
                 首页
@@ -470,12 +519,20 @@ export default function SiteShell({ children }: { children: ReactNode }) {
             </nav>
           </div>
 
-          <div className="gallery-brand-center">
-            <Brand />
-            <span className="gallery-page-indicator">{pageName}</span>
-          </div>
-
           <div className="topbar-actions gallery-nav-right">
+            <div className="palette-switcher" role="group" aria-label="切换色彩心情">
+              {PALETTES.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  className={`palette-swatch palette-swatch-${item.id} ${palette === item.id ? 'is-active' : ''}`}
+                  aria-label={`切换${item.label}主题`}
+                  aria-pressed={palette === item.id}
+                  title={item.label}
+                  onClick={() => setPalette(item.id)}
+                />
+              ))}
+            </div>
             <button className="topbar-search" onClick={openCommandPalette} aria-label="搜索工具">
               <Search size={14} />
               <span>搜索</span>
@@ -490,6 +547,7 @@ export default function SiteShell({ children }: { children: ReactNode }) {
               <span>{session ? '我的账号' : '登录 / 注册'}</span>
             </Link>
             <button
+              type="button"
               className="icon-button theme-toggle"
               onClick={() => setTheme(theme === 'dark' ? 'light' : 'dark')}
               aria-label={theme === 'dark' ? '切换浅色模式' : '切换深色模式'}

@@ -1,14 +1,14 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useLocation, useSearchParams } from 'react-router-dom';
 import {
-  ArrowDown,
   ArrowRight,
   ArrowUpRight,
-  Box,
-  Check,
+  CalendarClock,
   Heart,
   History,
+  ImagePlay,
   LockKeyhole,
+  MessagesSquare,
   Search,
   ShieldCheck,
   Sparkles,
@@ -20,12 +20,11 @@ import { DOWNLOADS_PATH } from '../lib/downloads';
 
 const BreathingBox = lazy(() => import('./BreathingBox'));
 
-const GALLERY_SUITES = [
-  { num: '01.', en: 'IMAGE', zh: '图片工具', cat: 'image' },
-  { num: '02.', en: 'DOCUMENT', zh: 'PDF 工具', cat: 'pdf' },
-  { num: '03.', en: 'TEXT', zh: '文本编码', cat: 'text' },
-  { num: '04.', en: 'MEDIA', zh: '视频音频', cat: 'media' },
-  { num: '05.', en: 'DEVELOPER', zh: '开发工具', cat: 'dev' },
+const QUICK_SCENARIOS = [
+  { id: 'image-compress', label: '图片压缩', category: 'image' },
+  { id: 'pdf-merge', label: 'PDF 合并', category: 'pdf' },
+  { id: 'video-gif', label: '视频转 GIF', category: 'media' },
+  { id: 'wheel', label: '转盘抽奖', category: 'fun' },
 ];
 
 function ToolCard({
@@ -38,77 +37,39 @@ function ToolCard({
   onFavorite: (message: string) => void;
 }) {
   const { isFavorite, toggleFavorite } = useFavorites();
-  const cardRef = useRef<HTMLElement>(null);
   const Icon = tool.icon;
-  const serial = (index + 1).toString().padStart(2, '0');
-
-  const handlePointerMove = (event: React.PointerEvent<HTMLElement>) => {
-    if (event.pointerType !== 'mouse' || matchMedia('(prefers-reduced-motion: reduce)').matches)
-      return;
-    const node = cardRef.current;
-    if (!node) return;
-    const rect = node.getBoundingClientRect();
-    const x = event.clientX - rect.left;
-    const y = event.clientY - rect.top;
-    const rx = ((y - rect.height / 2) / (rect.height / 2)) * -2.4;
-    const ry = ((x - rect.width / 2) / (rect.width / 2)) * 2.4;
-    node.style.setProperty('--spot-x', `${x.toFixed(1)}px`);
-    node.style.setProperty('--spot-y', `${y.toFixed(1)}px`);
-    node.style.setProperty('--tilt-x', `${rx.toFixed(2)}deg`);
-    node.style.setProperty('--tilt-y', `${ry.toFixed(2)}deg`);
-  };
-
-  const handlePointerLeave = () => {
-    const node = cardRef.current;
-    if (!node) return;
-    node.style.setProperty('--tilt-x', '0deg');
-    node.style.setProperty('--tilt-y', '0deg');
-  };
+  const categoryLabel =
+    categories.find((category) => category.id === tool.category)?.label || '实用工具';
 
   return (
     <article
-      ref={cardRef}
-      onPointerMove={handlePointerMove}
-      onPointerLeave={handlePointerLeave}
-      className={`tool-card porcelain-shard-card category-${tool.category} ${isFavorite(tool.id) ? 'is-saved' : ''} ${tool.featured ? 'is-featured' : ''}`}
+      className={`tool-card category-${tool.category} ${isFavorite(tool.id) ? 'is-saved' : ''} ${tool.featured ? 'is-featured' : ''}`}
       style={{ '--card-index': Math.min(index, 12) } as React.CSSProperties}
     >
-      <div className="tool-card-glow" aria-hidden="true" />
       <Link to={`/tool/${tool.id}`} className="tool-card-link">
-        <div className="tool-card-head">
+        <div className="tool-card-top-row">
           <span className="tool-icon">
-            <Icon size={20} strokeWidth={1.6} />
+            <Icon size={20} strokeWidth={2.2} />
           </span>
-          <span className="tool-serial" aria-hidden="true">
-            {serial}
-          </span>
-          <span className={`tool-mode ${tool.mode === 'link' ? 'tool-mode-link' : ''}`}>
-            {tool.mode === 'link' ? (
-              <>
-                <ArrowUpRight size={10} />
-                链接解析
-              </>
-            ) : (
-              <>
-                <span />
-                本地处理
-              </>
-            )}
-          </span>
+          <div className="tool-card-heading">
+            <span className="tool-card-cat-mini">{categoryLabel}</span>
+            <h3>{tool.name}</h3>
+          </div>
         </div>
-        <h3>{tool.name}</h3>
         <p>{tool.description}</p>
         <div className="tool-card-bottom">
-          <span>
-            {categories.find((category) => category.id === tool.category)?.label || '实用工具'}
+          <span className={`tool-mode-inline ${tool.mode === 'link' ? 'is-link' : ''}`}>
+            <span className="tool-mode-dot" aria-hidden="true" />
+            {tool.mode === 'link' ? '链接解析' : '本地处理'}
           </span>
           <span className="card-open">
-            打开工具
-            <ArrowUpRight size={14} />
+            打开
+            <ArrowUpRight size={14} strokeWidth={2.4} />
           </span>
         </div>
       </Link>
       <button
+        type="button"
         className={`favorite-button ${isFavorite(tool.id) ? 'is-favorite' : ''}`}
         onClick={() => {
           onFavorite(isFavorite(tool.id) ? `已取消收藏${tool.name}` : `已收藏${tool.name}`);
@@ -117,7 +78,7 @@ function ToolCard({
         aria-label={isFavorite(tool.id) ? `取消收藏${tool.name}` : `收藏${tool.name}`}
         aria-pressed={isFavorite(tool.id)}
       >
-        <Heart size={16} fill={isFavorite(tool.id) ? 'currentColor' : 'none'} />
+        <Heart size={15} fill={isFavorite(tool.id) ? 'currentColor' : 'none'} />
       </button>
     </article>
   );
@@ -129,20 +90,21 @@ export default function Home() {
   const category = params.get('category') || 'all';
   const view = params.get('view') || 'all';
   const [search, setSearch] = useState('');
-  const [sort, setSort] = useState('default');
+  const [sort, setSort] = useState<'default' | 'name'>('default');
   const [feedback, setFeedback] = useState('');
   const feedbackTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   const gridRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const { favorites } = useFavorites();
+  const { recent, clearRecent } = useRecentTools();
+  const isSpecialView = view === 'favorites' || view === 'recent';
+
   const announceFavorite = (message: string) => {
     clearTimeout(feedbackTimer.current);
     setFeedback(message);
     feedbackTimer.current = setTimeout(() => setFeedback(''), 1800);
   };
   useEffect(() => () => clearTimeout(feedbackTimer.current), []);
-  const searchRef = useRef<HTMLInputElement>(null);
-  const { favorites } = useFavorites();
-  const { recent, clearRecent } = useRecentTools();
-  const isSpecialView = view === 'favorites' || view === 'recent';
 
   useEffect(() => {
     const focus = () => searchRef.current?.focus();
@@ -169,6 +131,7 @@ export default function Home() {
   const availableCategories = categories.filter((item) =>
     tools.some((tool) => tool.category === item.id),
   );
+
   const filtered = useMemo(() => {
     const words = search.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
     let list = tools.filter(
@@ -197,7 +160,9 @@ export default function Home() {
     next.delete('search');
     setParams(next);
   };
+
   const selectedLabel = categories.find((item) => item.id === category)?.label;
+
   const revealTools = () =>
     document.getElementById('tool-collection')?.scrollIntoView({
       behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth',
@@ -210,138 +175,111 @@ export default function Home() {
     return () => cancelAnimationFrame(frame);
   }, [hash, locationKey]);
 
-  useEffect(() => {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const animation = gridRef.current?.animate(
-      [
-        { opacity: 0.72, transform: 'translateY(8px)' },
-        { opacity: 1, transform: 'none' },
-      ],
-      { duration: 280, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' },
-    );
-    return () => animation?.cancel();
-  }, [category, view, sort]);
-
   const searchBox = (
-    <div className="search-container porcelain-search-bar">
-      <Search size={18} />
+    <div className="search-container candy-search-bar">
+      <Search size={18} strokeWidth={2.4} />
       <input
         ref={searchRef}
         aria-label="搜索工具"
         onKeyDown={(event) => {
           if (event.key === 'Enter' && !event.nativeEvent.isComposing) revealTools();
         }}
-        placeholder="搜索工具，如 PDF、图片压缩"
+        placeholder="搜一下想办的小事，如 PDF、压缩、转盘…"
         value={search}
         onChange={(event) => setSearch(event.target.value)}
       />
       {search ? (
-        <button className="icon-button" aria-label="清空搜索" onClick={() => setSearch('')}>
-          <X size={16} />
+        <button
+          type="button"
+          className="icon-button"
+          aria-label="清空搜索"
+          onClick={() => setSearch('')}
+        >
+          <X size={15} />
         </button>
       ) : (
-        <kbd>/</kbd>
+        <button type="button" className="candy-search-go" onClick={revealTools}>
+          逛一逛
+        </button>
       )}
     </div>
   );
 
   return (
-    <div className="home-page porcelain-home">
+    <div className="home-page chroma-home">
       {!isSpecialView && (
-        <section className="hero-section spatial-gallery-stage" data-hero>
-          {/* Left Floating Frosted Ceramic Tablet (Exact Scheme C Composition) */}
-          <div className="hero-copy porcelain-tablet-left">
-            <div className="tablet-header">
-              <span>CREATIVE TOOLS</span>
-              <small>常用分类</small>
-            </div>
-            <ul className="porcelain-suite-list" aria-label="常用工具分类">
-              {GALLERY_SUITES.map((suite) => (
-                <li key={suite.num}>
-                  <button
-                    type="button"
-                    className={`suite-row ${category === suite.cat ? 'is-active' : ''}`}
-                    aria-label={suite.zh}
-                    aria-pressed={category === suite.cat}
-                    onClick={() => {
-                      setCategory(suite.cat);
-                      revealTools();
-                    }}
-                  >
-                    <span className="suite-num">{suite.num}</span>
-                    <span className="suite-en">{suite.en}</span>
-                    <span className="suite-zh">{suite.zh}</span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-            <div className="porcelain-hero-headline">
-              <h1>
-                把日常小事，
-                <br />
-                <span>轻轻解决。</span>
-              </h1>
-              <p className="hero-description">图片、文档和影音处理，常用工具都在这里。</p>
-            </div>
+        <section className="hero-section gacha-studio-hero" data-hero>
+          {/* Original Multi-Stop Gradient Silk Ribbons SVG */}
+          <svg
+            className="hero-ribbon-bg"
+            viewBox="0 0 1200 520"
+            fill="none"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+          >
+            <defs>
+              <linearGradient id="ribbonWarm" x1="0%" y1="0%" x2="100%" y2="0%">
+                <stop offset="0%" stopColor="#ff477e" stopOpacity="0.22" />
+                <stop offset="50%" stopColor="#ff9e00" stopOpacity="0.18" />
+                <stop offset="100%" stopColor="#facc15" stopOpacity="0.12" />
+              </linearGradient>
+              <linearGradient id="ribbonCool" x1="0%" y1="0%" x2="100%" y2="100%">
+                <stop offset="0%" stopColor="#00c49a" stopOpacity="0.2" />
+                <stop offset="50%" stopColor="#38bdf8" stopOpacity="0.18" />
+                <stop offset="100%" stopColor="#a855f7" stopOpacity="0.16" />
+              </linearGradient>
+            </defs>
+            <path
+              d="M-60 410 C 220 260, 480 480, 780 310 C 980 200, 1120 280, 1280 140 L 1280 540 L -60 540 Z"
+              fill="url(#ribbonWarm)"
+            />
+            <path
+              d="M-40 120 C 260 240, 560 40, 860 190 C 1030 275, 1140 160, 1260 90 L 1260 -40 L -40 -40 Z"
+              fill="url(#ribbonCool)"
+            />
+          </svg>
+
+          <div className="gacha-hero-left">
+            <span className="washi-tape-tag">
+              <Sparkles size={13} />
+              QINGXIA · 轻匣 {tools.length} 款免费工具
+            </span>
+            <h1 className="gacha-hero-title">
+              把日常小事，
+              <br />
+              <span className="candy-grad-text">轻轻解决。</span>
+            </h1>
+            <p className="gacha-hero-desc">
+              把图片、PDF、音视频、文本与趣味小工具收进一只彩色文具匣。无广告、不上传文件，打开就能轻盈搞定。
+            </p>
             {searchBox}
-            <div className="tablet-footer">
-              <button className="hero-explore" onClick={revealTools}>
-                浏览全部工具 <ArrowDown size={14} />
-              </button>
-              <span className="tablet-serial">01</span>
+            <div className="scenario-stickies" aria-label="热门场景直达">
+              <span className="scenario-label">直达：</span>
+              {QUICK_SCENARIOS.map((item) => (
+                <Link
+                  key={item.id}
+                  to={`/tool/${item.id}`}
+                  className={`scenario-note category-${item.category}`}
+                >
+                  <span>{item.label}</span>
+                  <ArrowUpRight size={13} />
+                </Link>
+              ))}
             </div>
           </div>
 
-          {/* Centerpiece: 3D Organic Liquid Porcelain & Water-Droplet Sculpture */}
-          <div className="scene-slot porcelain-centerpiece-slot">
+          <div className="gacha-hero-right">
             <Suspense fallback={<div className="scene-loading" aria-hidden="true" />}>
               <BreathingBox />
             </Suspense>
-            <div className="scene-caption" aria-hidden="true">
-              <span>QINGXIA / 轻匣</span>
-              <span>白瓷浮光</span>
-            </div>
           </div>
-
-          {/* Right Floating Creased Washi Paper Card (Exact Scheme C Composition) */}
-          <aside className="washi-reflection-card" aria-label="关于轻匣">
-            <span className="washi-folded-corner" aria-hidden="true" />
-            <div className="washi-header">
-              <span>轻匣便笺</span>
-              <em>Notes</em>
-            </div>
-            <p className="washi-poem-cn">
-              随手办好一件小事，
-              <br />
-              把时间留给更重要的事。
-            </p>
-            <p className="washi-note">登录后免费使用工具，也可以写张贺卡，约好时间发出。</p>
-            <div className="hero-features washi-tags">
-              <span>
-                <Check size={12} /> 本地文件处理
-              </span>
-              <span>
-                <Check size={12} /> 免费无广告
-              </span>
-            </div>
-            <div className="washi-actions">
-              <Link to="/reminders" className="washi-link">
-                纪念日提醒 <ArrowUpRight size={13} />
-              </Link>
-              <Link to={DOWNLOADS_PATH} className="washi-link">
-                工具下载 <ArrowUpRight size={13} />
-              </Link>
-            </div>
-            <span className="washi-serial" aria-hidden="true">
-              05
-            </span>
-          </aside>
         </section>
       )}
+
       {isSpecialView && (
         <section className="collection-hero">
           <div className="collection-hero-icon">
-            {view === 'favorites' ? <Heart size={28} /> : <History size={28} />}
+            {view === 'favorites' ? <Heart size={26} /> : <History size={26} />}
           </div>
           <div>
             <h1>{view === 'favorites' ? '我的收藏' : '最近使用'}</h1>
@@ -352,41 +290,25 @@ export default function Home() {
           </div>
         </section>
       )}
+
       <section className="tool-collection" id="tool-collection" aria-label="工具列表">
-        <div className="collection-topline">
-          <div className="collection-heading">
-            <span className="section-kicker" aria-hidden="true">
-              QINGXIA TOOLS
-            </span>
-            <h2>
-              {view === 'favorites'
-                ? '已收藏'
-                : view === 'recent'
-                  ? '使用记录'
-                  : selectedLabel || '全部工具'}
-              <span>{filtered.length.toString().padStart(2, '0')}</span>
-            </h2>
-          </div>
-          <div className="collection-subtitle">
-            <span className="mini-dot" />
-            按分类浏览，或搜索工具名称
-          </div>
-        </div>
         {isSpecialView && searchBox}
         <div className="collection-controls">
           <div className="category-tabs" role="group" aria-label="按分类筛选">
+            <span className="category-tabs-label">分类：</span>
             <button
+              type="button"
               className={category === 'all' ? 'selected' : ''}
               aria-pressed={category === 'all'}
               onClick={() => setCategory('all')}
             >
-              <Box size={14} />
               全部<span>{tools.length}</span>
             </button>
             {availableCategories.map((item) => (
               <button
                 key={item.id}
-                className={category === item.id ? 'selected' : ''}
+                type="button"
+                className={`category-${item.id} ${category === item.id ? 'selected' : ''}`}
                 aria-pressed={category === item.id}
                 onClick={() => setCategory(item.id)}
               >
@@ -394,25 +316,50 @@ export default function Home() {
               </button>
             ))}
           </div>
-          <label className="sort-control">
-            <span className="sr-only">排序方式</span>
-            <select value={sort} onChange={(event) => setSort(event.target.value)}>
-              <option value="default">默认排序</option>
-              <option value="name">按名称排序</option>
-            </select>
-          </label>
+
+          <div className="collection-meta-bar">
+            <span className="collection-count-pill">
+              <span className="collection-count-dot" aria-hidden="true" />
+              {view === 'favorites'
+                ? '已收藏'
+                : view === 'recent'
+                  ? '最近使用'
+                  : selectedLabel || '全部工具'}{' '}
+              · {filtered.length} / {tools.length}
+            </span>
+            <div className="sort-segmented" role="group" aria-label="排序方式">
+              <button
+                type="button"
+                className={sort === 'default' ? 'is-active' : ''}
+                aria-pressed={sort === 'default'}
+                onClick={() => setSort('default')}
+              >
+                默认精选
+              </button>
+              <button
+                type="button"
+                className={sort === 'name' ? 'is-active' : ''}
+                aria-pressed={sort === 'name'}
+                onClick={() => setSort('name')}
+              >
+                按名称排序
+              </button>
+            </div>
+          </div>
         </div>
+
         {view === 'recent' && recent.length > 0 && (
           <div className="collection-local-note">
             <span>
               <LockKeyhole size={13} />
               仅存于此浏览器
             </span>
-            <button className="text-button" onClick={clearRecent}>
+            <button type="button" className="text-button" onClick={clearRecent}>
               清空最近记录
             </button>
           </div>
         )}
+
         {filtered.length > 0 ? (
           <div className="tool-grid" ref={gridRef}>
             {filtered.map((tool, index) => (
@@ -449,28 +396,85 @@ export default function Home() {
           </div>
         )}
       </section>
+
+      {!isSpecialView && (
+        <section className="chroma-bento" aria-label="轻匣特色专区">
+          <Link to="/reminders" className="bento-card bento-card-warm">
+            <div className="bento-top">
+              <span className="bento-icon">
+                <CalendarClock size={21} strokeWidth={2.2} />
+              </span>
+              <span className="bento-tag">REMINDERS</span>
+            </div>
+            <div>
+              <h3>纪念日与定时贺卡</h3>
+              <p>提前写好祝福或备忘，约好未来的某一天准时寄出，不错过每个值得纪念的日子。</p>
+            </div>
+            <span className="bento-cta">
+              写张贺卡 <ArrowUpRight size={14} />
+            </span>
+          </Link>
+
+          <Link to="/wall" className="bento-card bento-card-aurora">
+            <div className="bento-top">
+              <span className="bento-icon">
+                <MessagesSquare size={21} strokeWidth={2.2} />
+              </span>
+              <span className="bento-tag">COMMUNITY</span>
+            </div>
+            <div>
+              <h3>轻匣留言墙</h3>
+              <p>想要什么新工具？或者只是路过想留下一句好心情？欢迎来留言墙贴张便利贴。</p>
+            </div>
+            <span className="bento-cta">
+              去逛留言墙 <ArrowUpRight size={14} />
+            </span>
+          </Link>
+
+          <Link to="/gifs" className="bento-card bento-card-ocean">
+            <div className="bento-top">
+              <span className="bento-icon">
+                <ImagePlay size={21} strokeWidth={2.2} />
+              </span>
+              <span className="bento-tag">GALLERY</span>
+            </div>
+            <div>
+              <h3>GIF 表情包广场</h3>
+              <p>免登录即可随心浏览与收藏可爱动图，也可以前往工具下载页获取更多离线小工具。</p>
+            </div>
+            <span className="bento-cta">
+              逛表情包 <ArrowUpRight size={14} />
+            </span>
+          </Link>
+        </section>
+      )}
+
       <section className="home-privacy-banner">
         <span className="privacy-banner-icon">
-          <ShieldCheck size={25} />
+          <ShieldCheck size={24} strokeWidth={2.2} />
         </span>
         <div>
-          <h3>你的文件，留在自己的设备上</h3>
-          <p>图片、PDF、音视频等本地工具在浏览器内处理，文件与输入内容不会上传。</p>
+          <h3>你的文件，始终留在自己的设备上</h3>
+          <p>图片、PDF、音视频等本地工具均在浏览器内完成运算，文件与输入内容不会上传。</p>
         </div>
         <Link to="/privacy">
           查看隐私说明
           <ArrowUpRight size={15} />
         </Link>
         <div className="banner-decoration" aria-hidden="true">
-          <LockKeyhole size={74} />
+          <LockKeyhole size={80} />
         </div>
       </section>
+
       <div className="favorite-feedback" role="status" aria-live="polite">
         {feedback}
       </div>
+
       <div className="home-endnote">
-        <Sparkles size={13} />
-        <span>为每一个日常，留一点轻松。</span>
+        <Sparkles size={14} />
+        <span>
+          为每一个日常，留一点轻松 · <Link to={DOWNLOADS_PATH}>工具下载</Link>
+        </span>
       </div>
     </div>
   );

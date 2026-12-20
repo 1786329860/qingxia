@@ -73,7 +73,9 @@ describe('direct public media download', () => {
       }),
     ]) {
       const fetcher = vi.fn<typeof fetch>().mockResolvedValue(response);
-      await expect(downloadPublicMedia(item, signal(), undefined, fetcher)).rejects.toThrow();
+      await expect(
+        downloadPublicMedia({ url: main, type: 'video' }, signal(), undefined, fetcher),
+      ).rejects.toThrow();
       expect(fetcher).toHaveBeenCalledOnce();
     }
   });
@@ -126,7 +128,57 @@ describe('direct public media download', () => {
       expect(result.blob.size).toBe(3);
     }
   });
-  it('filters unsafe alternatives, deduplicates and shares one abort signal', async () => {
+  it('restarts with clean bytes after an interrupted stream and a truncated backup', async () => {
+    const third = 'https://v3.douyinvod.com/third.mp4';
+    const headers = { 'Content-Type': 'video/mp4', 'Content-Length': '10' };
+    const interrupted = new ReadableStream<Uint8Array>({
+      start(controller) {
+        controller.enqueue(new Uint8Array([9]));
+      },
+      pull(controller) {
+        controller.error(new TypeError('connection reset'));
+      },
+    });
+    const fetcher = vi
+      .fn<typeof fetch>()
+      .mockResolvedValueOnce(new Response(interrupted, { headers }))
+      .mockResolvedValueOnce(new Response(new Uint8Array([8, 7]), { headers }))
+      .mockResolvedValueOnce(video());
+    const media = await downloadPublicMedia(
+      { ...item, fallbackUrls: [backup, third] },
+      signal(),
+      undefined,
+      fetcher,
+    );
+    expect(await media.blob.arrayBuffer()).toEqual(await video().arrayBuffer());
+    expect(fetcher.mock.calls.map(([url]) => url)).toEqual([main, backup, third]);
+  });
+
+  it('moves past a stalled connection and releases all attempt timers', async () => {
+    vi.useFakeTimers();
+    try {
+      const fetcher = vi
+        .fn<typeof fetch>()
+        .mockImplementationOnce(
+          (_url, init) =>
+            new Promise((_resolve, reject) =>
+              init!.signal!.addEventListener('abort', () =>
+                reject(new DOMException('timeout', 'AbortError')),
+              ),
+            ),
+        )
+        .mockResolvedValueOnce(video());
+      const pending = downloadPublicMedia(item, signal(), undefined, fetcher);
+      await vi.advanceTimersByTimeAsync(12001);
+      expect((await pending).blob.size).toBe(8);
+      expect(fetcher).toHaveBeenCalledTimes(2);
+      expect(vi.getTimerCount()).toBe(0);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('filters unsafe alternatives and deduplicates candidates', async () => {
     const controller = new AbortController();
     const fetcher = vi.fn<typeof fetch>().mockRejectedValue(new TypeError('network'));
     await expect(
@@ -139,6 +191,6 @@ describe('direct public media download', () => {
     ).rejects.toThrow();
     // At most two advertised fallbacks are considered, and neither allows a new valid request here.
     expect(fetcher.mock.calls.map(([url]) => url)).toEqual([main]);
-    expect(fetcher.mock.calls[0][1]?.signal).toBe(controller.signal);
+    expect(fetcher.mock.calls[0][1]?.signal?.aborted).toBe(false);
   });
 });

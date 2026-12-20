@@ -477,6 +477,69 @@ describe('bounded public-page retrieval', () => {
 describe('bounded official public-detail resolution', () => {
   afterEach(() => vi.restoreAllMocks());
 
+  const gateway = 'https://aweme.snssdk.com/aweme/v1/playwm/?video_id=example';
+  const sharePage = (urls: string[]) =>
+    htmlResponse(
+      '<script id="RENDER_DATA">' +
+        JSON.stringify({ ...videoItem, video: { play_addr: { url_list: urls } } }) +
+        '</script>',
+    );
+  const work = new URL('https://www.iesdouyin.com/share/video/123/');
+
+  it('resolves a CORS-incompatible play redirect using only HEAD and adds same-work backups', async () => {
+    const target = 'https://v1.douyinvod.com/source.mp4?opaque=untouched';
+    const fetcher = mockFetch(async (input, init) => {
+      if (String(input) === work.href) return sharePage([gateway]);
+      if (String(input) === gateway) {
+        expect(init).toMatchObject({ method: 'HEAD', redirect: 'manual', credentials: 'omit' });
+        return new Response(null, { status: 302, headers: { Location: target } });
+      }
+      expect(String(input)).toBe('https://jingxuan.douyin.com/m/video/123');
+      return htmlResponse(jingxuanHTML());
+    });
+    const media = await resolveDouyinShare(work, fetcher);
+    expect(media.items[0].url).toBe(target);
+    expect(media.items[0].fallbackUrls).toHaveLength(2);
+    expect(fetcher).toHaveBeenCalledTimes(3);
+  });
+
+  it('does not follow or return an off-platform playback redirect', async () => {
+    const fetcher = mockFetch(async (input) => {
+      if (String(input) === work.href) return sharePage([gateway]);
+      if (String(input) === gateway)
+        return new Response(null, {
+          status: 302,
+          headers: { Location: 'https://127.0.0.1/private' },
+        });
+      return htmlResponse(jingxuanHTML());
+    });
+    const media = await resolveDouyinShare(work, fetcher);
+    expect(media.items[0].url).toContain('v9.example.douyinvod.com');
+    expect(vi.mocked(fetcher).mock.calls.map(([url]) => String(url))).toEqual([
+      work.href,
+      gateway,
+      'https://jingxuan.douyin.com/m/video/123',
+    ]);
+  });
+
+  it('uses direct URLs in the original list before redirects, with no extra requests', async () => {
+    const cdn = 'https://v2.douyinvod.com/example.mp4';
+    const fetcher = mockFetch(async () => sharePage([gateway, cdn, cdn]));
+    const media = await resolveDouyinShare(work, fetcher);
+    expect(media.items[0]).toEqual({ type: 'video', url: cdn, fallbackUrls: [gateway] });
+    expect(fetcher).toHaveBeenCalledOnce();
+  });
+
+  it('stops on an explicit playback access restriction', async () => {
+    const fetcher = mockFetch(async (input) =>
+      String(input) === gateway ? new Response(null, { status: 403 }) : sharePage([gateway]),
+    );
+    await expect(resolveDouyinShare(work, fetcher)).rejects.toMatchObject({
+      code: 'PLATFORM_ACCESS_DENIED',
+    });
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
   it.each([
     ['not found', 404],
     ['gone', 410],

@@ -125,6 +125,18 @@ test('媒体主地址网络失败后直接尝试同作品备用地址，下载�
   await expect(page.locator('link[rel="preconnect"][href*="douyinvod.com"]')).toHaveCount(0);
 });
 
+test('直链跨域读取失败时提供浏览器打开入口，清空后撤下', async ({ page }) => {
+  await page.route(primary, (route) => route.abort('failed'));
+  await page.route(backup, (route) => route.abort('failed'));
+  await mockResolve(page);
+  await page.getByRole('button', { name: '下载视频', exact: true }).click();
+  const link = page.getByRole('link', { name: '在新标签页打开视频' });
+  await expect(link).toHaveAttribute('href', primary);
+  await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+  await page.getByRole('button', { name: '清空', exact: true }).click();
+  await expect(link).toHaveCount(0);
+});
+
 test('下载进度只随真实接收字节变化，并适配桌面与移动主题', async ({ page }) => {
   await page.addInitScript(
     ({ primary }) => {

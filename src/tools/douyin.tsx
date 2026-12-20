@@ -11,7 +11,7 @@ import {
 import { downloadBlob, errorMessage, formatBytes } from '../lib/files';
 import { trackToolUse } from '../lib/analytics';
 import { downloadPublicMedia, type DownloadMedia } from '../lib/douyin-download';
-import { extractShareURL, safeMediaURL } from '../../api/_lib/douyin';
+import { browserVideoURL, extractShareURL, safeMediaURL } from '../../api/_lib/douyin';
 import { useMember } from '../components/MemberSession';
 interface Result {
   title: string;
@@ -29,6 +29,7 @@ export default function DouyinTool() {
   const [result, setResult] = useState<Result | null>(null);
   const [downloading, setDownloading] = useState<number | null>(null);
   const [downloadStatus, setDownloadStatus] = useState('');
+  const [openVideo, setOpenVideo] = useState<string | null>(null);
   const [downloadProgress, setDownloadProgress] = useState<{
     received: number;
     total: number | null;
@@ -61,6 +62,7 @@ export default function DouyinTool() {
   async function resolve() {
     if (busy) return;
     setBusy(true);
+    setOpenVideo(null);
     setError('');
     setDownloadStatus('');
     setDownloadProgress(null);
@@ -102,37 +104,40 @@ export default function DouyinTool() {
   async function download(index: number) {
     if (!result || downloading !== null) return;
     setDownloading(index);
+    setOpenVideo(null);
     setError('');
     setDownloadStatus('');
     setDownloadProgress(null);
     const controller = new AbortController();
     abort.current = controller;
-    const timer = setTimeout(() => controller.abort('timeout'), 90000);
     try {
       const media = await downloadPublicMedia(
         result.items[index],
         controller.signal,
-        (attempt) =>
-          setDownloadStatus(attempt ? '正在尝试作品提供的备用下载地址…' : '正在读取媒体文件…'),
+        (attempt) => {
+          setDownloadProgress(null);
+          setDownloadStatus(attempt ? '正在尝试作品提供的备用下载地址…' : '正在读取媒体文件…');
+        },
         fetch,
         (received, total) => setDownloadProgress({ received, total }),
       );
+      if (controller.signal.aborted) return;
       downloadBlob(media.blob, `轻匣-抖音-${index + 1}.${media.extension}`);
       setDownloadStatus('下载已发起，请在浏览器中查看文件。');
     } catch (e) {
       setDownloadStatus('');
       const message = errorMessage(e);
+      if (!controller.signal.aborted && e instanceof TypeError && result.kind === 'video') {
+        setOpenVideo(browserVideoURL(result.items[index].url));
+      }
       setError(
         controller.signal.aborted
-          ? controller.signal.reason === 'user'
-            ? '下载已取消，未保存不完整文件。'
-            : '下载超时，未保存不完整文件。请重新解析或稍后再试。'
+          ? '下载已取消，未保存不完整文件。'
           : e instanceof TypeError
             ? '浏览器无法读取媒体，可能是跨域、防盗链或网络限制。本站不会上传或中转媒体，请重新解析或稍后再试。'
             : message,
       );
     } finally {
-      clearTimeout(timer);
       setDownloading(null);
       if (abort.current === controller) abort.current = null;
     }
@@ -170,6 +175,7 @@ export default function DouyinTool() {
           disabled={busy || downloading !== null}
           onClick={() => {
             setInput('');
+            setOpenVideo(null);
             setResult(null);
             setError('');
             setDownloadStatus('');
@@ -179,6 +185,14 @@ export default function DouyinTool() {
         </button>
       </div>
       <ErrorNotice error={error} />
+      {openVideo && (
+        <p className="muted">
+          <a href={openVideo} target="_blank" rel="noopener noreferrer">
+            在新标签页打开视频 <ExternalLink size={13} />
+          </a>
+          ，如果能播放，可用浏览器的“另存为”保存。
+        </p>
+      )}
       {downloadStatus && (
         <p className="muted" role="status">
           {downloadStatus}

@@ -133,6 +133,41 @@ function firstURL(value: unknown): string | null {
 function text(value: unknown, fallback = '') {
   return typeof value === 'string' ? value.slice(0, 300) : fallback;
 }
+function isVideoCDN(address: string) {
+  return new URL(address).hostname.endsWith('.douyinvod.com');
+}
+
+function isPlaybackEndpoint(url: URL) {
+  return url.hostname === 'aweme.snssdk.com' && /^\/aweme\/v1\/play(?:wm)?\/?$/.test(url.pathname);
+}
+
+export function browserVideoURL(value: unknown) {
+  const url = safeMediaURL(value);
+  return url && (isVideoCDN(url) || isPlaybackEndpoint(new URL(url))) ? url : null;
+}
+
+function videoSources(video: Record<string, unknown>) {
+  const urls = new Set<string>();
+  for (const field of [
+    video.play_addr,
+    video.playAddr,
+    video.play_addr_h264,
+    video.download_addr,
+  ]) {
+    const address = record(field);
+    const list = address?.url_list ?? address?.urlList ?? field;
+    for (const value of Array.isArray(list) && list.length ? list.slice(0, 12) : [field]) {
+      const url = firstURL(value);
+      if (url) urls.add(url);
+    }
+  }
+  return [...urls].sort((a, b) => Number(isVideoCDN(b)) - Number(isVideoCDN(a))).slice(0, 3);
+}
+
+function videoItem([url, ...fallbackUrls]: string[]): ResolvedMedia['items'][number] {
+  return { url, type: 'video', ...(fallbackUrls.length ? { fallbackUrls } : {}) };
+}
+
 function fromItem(item: Record<string, unknown>): ResolvedMedia | null {
   const video =
     item.video && typeof item.video === 'object' ? (item.video as Record<string, unknown>) : null;
@@ -149,10 +184,8 @@ function fromItem(item: Record<string, unknown>): ResolvedMedia | null {
     .map((image) => firstURL(image))
     .filter((url): url is string => !!url)
     .slice(0, 50);
-  const videoURL = video
-    ? firstURL(video.play_addr || video.playAddr || video.play_addr_h264 || video.download_addr)
-    : null;
-  if (!imageItems.length && !videoURL) return null;
+  const sources = video ? videoSources(video) : [];
+  if (!imageItems.length && !sources.length) return null;
   const author =
     item.author && typeof item.author === 'object' ? (item.author as Record<string, unknown>) : {};
   return {
@@ -164,7 +197,7 @@ function fromItem(item: Record<string, unknown>): ResolvedMedia | null {
     kind: imageItems.length ? 'images' : 'video',
     items: imageItems.length
       ? imageItems.map((url) => ({ url, type: 'image' as const }))
-      : [{ url: videoURL!, type: 'video' }],
+      : [videoItem(sources)],
   };
 }
 function findItem(data: unknown, expectedID?: string): ResolvedMedia | null {
@@ -557,6 +590,37 @@ export async function fetchSharePage(
     );
   }
 }
+// The public play endpoint may redirect without CORS headers. Read only the
+// redirect metadata and leave all video bytes to the user's browser.
+async function publicPlaybackTarget(
+  address: string,
+  fetcher: typeof fetch,
+  budget: PageFetchBudget,
+) {
+  const url = new URL(address);
+  const remaining = budget.deadline - Date.now();
+  if (!isPlaybackEndpoint(url) || budget.requestsRemaining < 2 || remaining < 2000) return null;
+  budget.requestsRemaining--;
+  const response = await fetcher(url, {
+    method: 'HEAD',
+    redirect: 'manual',
+    credentials: 'omit',
+    signal: AbortSignal.timeout(Math.min(3500, remaining - 1000)),
+  }).catch(() => null);
+  if (!response) return null;
+  await response.body?.cancel().catch(() => {});
+  if ([401, 403, 429, 451].includes(response.status))
+    throw new DouyinResolveError(
+      response.status === 429 ? 'PLATFORM_RATE_LIMITED' : 'PLATFORM_ACCESS_DENIED',
+      'redirect',
+      '平台暂未允许读取视频，请稍后再试。',
+      response.status === 429 ? 429 : 502,
+    );
+  if (![301, 302, 303, 307, 308].includes(response.status)) return null;
+  const target = safeMediaURL(response.headers.get('location'));
+  return target && isVideoCDN(target) ? target : null;
+}
+
 export async function resolveDouyinShare(initial: URL, fetcher: typeof fetch = fetch) {
   const budget = { deadline: Date.now() + 18000, requestsRemaining: 5 };
   const page = await fetchSharePage(initial, fetcher, budget);
@@ -578,7 +642,7 @@ export async function resolveDouyinShare(initial: URL, fetcher: typeof fetch = f
   if (restricted.has(originalError.code)) throw originalError;
   if (!expectedID) throw originalError;
   const result = parseDouyinHTML(page.html, expectedID);
-  if (result) return result;
+  if (result && (result.kind === 'images' || isVideoCDN(result.items[0].url))) return result;
   const canTryPublicDetail = new Set([
     'PUBLIC_DATA_UNAVAILABLE',
     'PAGE_FORMAT_UNSUPPORTED',
@@ -591,8 +655,46 @@ export async function resolveDouyinShare(initial: URL, fetcher: typeof fetch = f
     page.url.hostname === 'jingxuan.douyin.com' ||
     /\/note\/\d+(?:\/|$)/.test(initial.pathname) ||
     /\/note\/\d+(?:\/|$)/.test(page.url.pathname)
-  )
+  ) {
+    if (result) return result;
     throw originalError;
+  }
+  const direct = result ? await publicPlaybackTarget(result.items[0].url, fetcher, budget) : null;
+  const primary = direct && result ? { ...result, items: [videoItem([direct])] } : result;
+  try {
+    const detail = await resolvePublicDetail(expectedID, fetcher, budget, restricted);
+    if (!direct || !primary || detail.kind !== 'video') return detail;
+    const item = detail.items[0];
+    const urls = new Set([direct, item.url, ...(item.fallbackUrls ?? [])]);
+    return { ...primary, items: [videoItem([...urls].slice(0, 3))] };
+  } catch (error) {
+    if (
+      primary &&
+      error instanceof DouyinResolveError &&
+      [
+        'PUBLIC_DETAIL_UNAVAILABLE',
+        'PUBLIC_DATA_UNAVAILABLE',
+        'PAGE_FORMAT_UNSUPPORTED',
+        'MEDIA_UNAVAILABLE',
+        'PLATFORM_TIMEOUT',
+        'PLATFORM_NETWORK_ERROR',
+        'PLATFORM_HTTP_ERROR',
+        'PLATFORM_NON_HTML',
+        'PLATFORM_EMPTY',
+        'SHARED_ITEM_UNAVAILABLE',
+      ].includes(error.code)
+    )
+      return primary;
+    throw error;
+  }
+}
+
+async function resolvePublicDetail(
+  expectedID: string,
+  fetcher: typeof fetch,
+  budget: PageFetchBudget,
+  restricted: Set<string>,
+) {
   const publicDetailUnavailable = () =>
     new DouyinResolveError(
       'PUBLIC_DETAIL_UNAVAILABLE',
